@@ -1,0 +1,675 @@
+import { useEffect, useState, useRef, type ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { motion, AnimatePresence, MotionConfig } from 'motion/react'
+import {
+  CalendarHeart,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Sun,
+  Moon,
+  Settings2,
+  CloudOff,
+  RefreshCw,
+  Undo2,
+  LoaderCircle,
+  LockKeyhole,
+  Check,
+  Info,
+  X,
+  CloudCheck,
+  CalendarDays,
+} from 'lucide-react'
+import { getProvider, mode, stale, authFail, type Viewer, type Provider } from './provider.ts'
+import {
+  type Entry,
+  type State,
+  type Book,
+  type Person,
+  type Lane,
+  type Hit,
+  type TimeSlot,
+  people,
+  lanes,
+  validBook,
+  entry,
+  week,
+  weekdays,
+  short,
+  wd,
+  fmt,
+  pretty,
+  shift,
+  rangeLabel,
+  vnNow,
+  hits,
+} from './engine.ts'
+import { Brand, Avatar, Dialog, Dot, Seg } from './ui.tsx'
+import { Editor, Settings, Finder, type FormModel, type Pref } from './Dialogs.tsx'
+import { Calendar } from './Calendar.tsx'
+import { WaitingForConfig } from './connection.ts'
+const waiting = 'Trang web đã sẵn sàng. Hai bạn có thể đăng nhập sau khi kết nối Supabase.'
+import '@fontsource-variable/inter'
+import './style.css'
+type View = 'settings' | 'add' | 'free' | 'demo' | 'status' | 'dates' | null
+type Notice = { msg: string; undo?: { lane: Lane; book: Book } }
+function useMobile() {
+  const [mobile, set] = useState(matchMedia('(max-width: 979px)').matches)
+  useEffect(() => {
+    const m = matchMedia('(max-width: 979px)')
+    const change = () => set(m.matches)
+    m.addEventListener('change', change)
+    return () => m.removeEventListener('change', change)
+  }, [])
+  return mobile
+}
+function status(s: State, l: Person, clock: ReturnType<typeof vnNow>) {
+  const h = hits(s, clock.day, l).find((h) => h.e.start <= clock.minutes && clock.minutes < h.e.end)
+  return h ? h.e.title + ' đến ' + fmt(h.e.end) : 'Đang rảnh'
+}
+function Login({
+  provider,
+  error,
+  bad,
+  ready,
+}: {
+  provider?: Provider
+  error: string
+  bad: (s: string) => void
+  ready: boolean
+}) {
+  return (
+    <div className="login">
+      <section>
+        <Brand />
+        <div className="loginVisual">
+          <CalendarHeart size={46} />
+        </div>
+        <h1>{error === waiting ? 'Đang chờ kết nối' : error ? 'Chưa thể mở lịch' : 'Lịch tuần'}</h1>
+        <p>{error || (ready ? 'Đăng nhập để xem lịch của bạn.' : 'Đang mở lịch…')}</p>
+        {error ? (
+          <button
+            className="primary"
+            onClick={() =>
+              provider ? provider.logout().then(() => location.replace(location.pathname)) : location.reload()
+            }
+          >
+            <RefreshCw size={17} />
+            Thử lại
+          </button>
+        ) : ready && provider ? (
+          <button className="primary" onClick={() => provider.login().catch(() => bad(authFail))}>
+            <LockKeyhole size={17} />
+            Đăng nhập bằng Google
+          </button>
+        ) : (
+          <LoaderCircle className="spin" size={26} />
+        )}
+        {mode !== 'demo' && <small>Chỉ dành cho hai tài khoản đã được mời.</small>}
+      </section>
+    </div>
+  )
+}
+function App() {
+  const mobile = useMobile(),
+    demo = mode === 'demo'
+  const [clock, tick] = useState(() => vnNow()),
+    [date, go] = useState(clock.day)
+  const [dark, night] = useState(() => {
+    try {
+      return localStorage.getItem('ss:theme') === 'dark'
+    } catch {
+      return false
+    }
+  })
+  const [me, identify] = useState<Viewer>('a'),
+    [data, set] = useState<State | null>(null),
+    [provider, store] = useState<Provider>()
+  const [error, fail] = useState(''),
+    [paused, pause] = useState(false),
+    [online, network] = useState(navigator.onLine),
+    [ready, ok] = useState(false)
+  const [view, filter] = useState<Lane>('both'),
+    [modal, open] = useState<View>(null),
+    [form, edit] = useState<FormModel>()
+  const [note, notify] = useState<Notice>(),
+    [alert, alertUser] = useState(''),
+    [saving, pending] = useState(false)
+  const [templates, templatesSet] = useState<Pref[]>([])
+  const [direction, dir] = useState(1)
+  const [reset, resetScroll] = useState(0)
+  const [rerender, force] = useState(0)
+  const dayRef = useRef(clock.day)
+  const days = week(date),
+    first = days[0]
+  useEffect(() => {
+    let live = true,
+      stop: (() => void) | undefined
+    getProvider()
+      .then((p) => {
+        if (!live) return
+        store(p)
+        stop = p.watch(
+          (s, person) => {
+            if (!live) return
+            if (!s) {
+              set(null)
+              open(null)
+              notify(undefined)
+              edit(undefined)
+              alertUser('')
+            } else
+              set((prev) => {
+                if (!prev) return s
+                const merge = { ...s }
+                for (const lane of lanes) if (prev[lane].rev > s[lane].rev) merge[lane] = prev[lane]
+                return merge
+              })
+            identify(person)
+            ok(true)
+            fail('')
+          },
+          (e) => {
+            set(null)
+            open(null)
+            edit(undefined)
+            fail(e)
+          },
+          pause,
+        )
+      })
+      .catch((e) => {
+        if (live)
+          fail(e instanceof WaitingForConfig ? waiting : 'Kiểm tra cấu hình đăng nhập và kết nối mạng.')
+      })
+    const refresh = () => {
+      const now = vnNow()
+      network(navigator.onLine)
+      if (dayRef.current !== now.day) {
+        const last = dayRef.current
+        dayRef.current = now.day
+        go((d) => (d === last ? now.day : d))
+      }
+      tick(now)
+    }
+    const t = setInterval(refresh, 20000)
+    window.addEventListener('online', refresh)
+    window.addEventListener('offline', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      stop?.()
+      live = false
+      clearInterval(t)
+      window.removeEventListener('online', refresh)
+      window.removeEventListener('offline', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [])
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#131a25' : '#f6f7fa')
+    try {
+      localStorage.setItem('ss:theme', dark ? 'dark' : 'light')
+    } catch {}
+  }, [dark])
+  const storage = 'ss:templates:' + mode + ':' + location.pathname + ':' + me
+  useEffect(() => {
+    try {
+      const items = JSON.parse(localStorage.getItem(storage) || '[]')
+      templatesSet(Array.isArray(items) ? items : [])
+    } catch {
+      templatesSet([])
+    }
+  }, [storage])
+  useEffect(() => {
+    if (note) {
+      const id = setTimeout(() => notify(undefined), 6500)
+      return () => clearTimeout(id)
+    }
+  }, [note])
+  useEffect(() => {
+    if (alert) {
+      const id = setTimeout(() => alertUser(''), 6000)
+      return () => clearTimeout(id)
+    }
+  }, [alert])
+  if (!data || !provider || error) return <Login provider={provider} ready={ready} error={error} bad={fail} />
+  const s = data
+  const can = (k: Lane) => demo || k === 'both' || k === me
+  function focusDay(d: string) {
+    dir(d > date ? 1 : -1)
+    go(d)
+  }
+  function add(slot?: TimeSlot, which?: Lane, template?: Entry) {
+    const min = date === clock.day ? Math.min(1380, Math.ceil(clock.minutes / 15) * 15) : 480
+    const { day, start, end } = slot ?? { day: date, start: min, end: min + 60 }
+    const lane = which && can(which) ? which : view !== 'both' && can(view) ? view : me === 'b' ? 'b' : 'a'
+    const draft = entry(day, start, end, {
+      kind: lane === 'both' ? 5 : 0,
+      ...(template ? { title: template.title, note: template.note, kind: template.kind } : {}),
+    })
+    edit({ draft, lane, rev: s[lane].rev })
+    force((x) => x + 1)
+    open('add')
+  }
+  function inspect(h: Hit, moved?: TimeSlot) {
+    const e = h.e
+    const draft = {
+      ...e,
+      date: moved?.day ?? h.day,
+      start: moved?.start ?? e.start,
+      end: moved?.end ?? e.end,
+      days: [],
+      until: '',
+      skip: [],
+    }
+    edit({ hit: h, draft, lane: h.lane, rev: s[h.lane].rev })
+    force((x) => x + 1)
+    open('add')
+  }
+  const close = () => {
+    if (!saving) {
+      open(null)
+      edit(undefined)
+      alertUser('')
+    }
+  }
+  async function save(l: Lane, book: Book, msg: string, undo = false) {
+    if (!can(l) || saving || !provider) return false
+    const before = s[l]
+    if (before.rev !== book.rev) {
+      alertUser(stale)
+      return false
+    }
+    if (!validBook(book) || new Blob([JSON.stringify(book)]).size > 820000) {
+      alertUser('Lịch không hợp lệ hoặc quá lớn. Kiểm tra ngày và số lượng buổi.')
+      return false
+    }
+    if (!demo && !navigator.onLine) {
+      alertUser('Chưa lưu. Kết nối lại mạng rồi thử lại.')
+      return false
+    }
+    pending(true)
+    try {
+      const saved = await provider.save(l, book)
+      set((prev) => (prev && prev[l].rev <= saved.rev ? { ...prev, [l]: saved } : prev))
+      if (!undo && modal === 'add' && form && book.entries.length && msg !== 'Đã xóa lịch') {
+        const latest = book.entries.at(-1)!
+        const firstDate = latest.days.length
+          ? (Array.from({ length: 7 }, (_, i) => shift(latest.date, i)).find((d) =>
+              latest.days.includes(wd(d)),
+            ) ?? latest.date)
+          : latest.date
+        if (!form.hit || !latest.days.length) focusDay(firstDate)
+      }
+      open(null)
+      edit(undefined)
+      alertUser('')
+      notify({ msg, undo: undo ? undefined : { lane: l, book: { ...before, rev: saved.rev } } })
+      if (view !== 'both' && l !== 'both' && view !== l) filter('both')
+      return true
+    } catch (e) {
+      alertUser(
+        (e as Error)?.message === stale
+          ? stale
+          : 'Chưa lưu được thay đổi. Kiểm tra mạng, quyền truy cập và dung lượng lưu trữ.',
+      )
+      return false
+    } finally {
+      pending(false)
+    }
+  }
+  const statusRow = people.map((k) => (
+    <button
+      className="person"
+      key={k}
+      title={s[k].name + ' · ' + status(s, k, clock)}
+      onClick={() => open('status')}
+    >
+      <Avatar book={s[k]} />
+      <span>
+        <b>{s[k].name}</b>
+        <small>{status(s, k, clock)}</small>
+      </span>
+    </button>
+  ))
+  const nav = (
+    <div className="dateNav">
+      <button aria-label="Tuần trước" title="Tuần trước" onClick={() => focusDay(shift(date, -7))}>
+        <ChevronLeft size={19} />
+      </button>
+      <button
+        className="todayBtn"
+        onClick={() => {
+          focusDay(clock.day)
+          resetScroll((n) => n + 1)
+        }}
+      >
+        Hôm nay
+      </button>
+      <button aria-label="Tuần sau" title="Tuần sau" onClick={() => focusDay(shift(date, 7))}>
+        <ChevronRight size={19} />
+      </button>
+    </div>
+  )
+  const actions = (
+    <div className="actions">
+      <button className="soft findBtn" onClick={() => open('free')}>
+        <CalendarHeart size={19} />
+        Tìm giờ rảnh
+      </button>
+      <button className="primary addBtn" onClick={() => add()} aria-label="Thêm lịch">
+        <Plus size={20} />
+        <span>Thêm lịch</span>
+      </button>
+    </div>
+  )
+  const picker = (
+    <Seg
+      id="view"
+      value={view}
+      onChange={filter}
+      options={[
+        ['both', 'Cả hai'],
+        ...people.map(
+          (k) =>
+            [
+              k,
+              <>
+                <Dot book={s[k]} />
+                {s[k].name}
+              </>,
+            ] as [string, ReactNode],
+        ),
+      ]}
+    />
+  )
+  const connected = online && !paused
+  const undo = note?.undo
+  return (
+    <div className="app">
+      <header>
+        <div className="wrap top">
+          <Brand />
+          <div className="profiles">{statusRow}</div>
+          <div className="tools">
+            {demo ? (
+              <button className="demo" onClick={() => open('demo')}>
+                <Info size={15} />
+                Bản thử
+              </button>
+            ) : (
+              <span title={connected ? 'Đã đồng bộ' : 'Đang kết nối lại'} className="connection">
+                {connected ? <CloudCheck size={19} /> : <CloudOff size={19} />}
+                <span>{connected ? 'Đã đồng bộ' : 'Đang kết nối'}</span>
+              </span>
+            )}
+            <button
+              className="round"
+              aria-label={dark ? 'Giao diện sáng' : 'Giao diện tối'}
+              onClick={() => night(!dark)}
+            >
+              {dark ? <Sun size={20} /> : <Moon size={20} />}
+            </button>
+            <button className="round" title="Cài đặt" aria-label="Cài đặt" onClick={() => open('settings')}>
+              <Settings2 size={21} />
+            </button>
+          </div>
+        </div>
+      </header>
+      <main className="wrap">
+        <div className="toolsRow">
+          <div className="when">
+            <button className="title" onClick={() => open('dates')} title="Chọn ngày">
+              <h1>{mobile ? weekdays[wd(date)] + ', ' + pretty(date) : rangeLabel(first, days[6])}</h1>
+              {!mobile && first.slice(0, 4) === days[6].slice(0, 4) && <span>{first.slice(0, 4)}</span>}
+            </button>
+            {nav}
+          </div>
+          {!mobile && (
+            <>
+              {picker}
+              {actions}
+            </>
+          )}
+        </div>
+        {mobile && (
+          <>
+            <div className="weekNav">
+              {days.map((d, i) => (
+                <button
+                  className={(d === date ? 'selected ' : '') + (d === clock.day ? 'today' : '')}
+                  aria-label={weekdays[i] + ' ' + pretty(d)}
+                  aria-pressed={d === date}
+                  key={d}
+                  onClick={() => focusDay(d)}
+                >
+                  {date === d && (
+                    <motion.i layoutId="today" transition={{ type: 'spring', bounce: 0.1, duration: 0.3 }} />
+                  )}
+                  <span>{short[i]}</span>
+                  <b>{Number(d.slice(-2))}</b>
+                </button>
+              ))}
+            </div>
+            <div className="filterRow">
+              {picker}
+              <button className="duo" aria-label="Hoạt động hiện tại" onClick={() => open('status')}>
+                <Avatar book={s.a} />
+                <Avatar book={s.b} />
+              </button>
+            </div>
+          </>
+        )}
+        {!demo && !connected && (
+          <div className="offline">Kết nối đang gián đoạn. Lịch có thể chưa được cập nhật.</div>
+        )}
+        <Calendar
+          key={reset}
+          data={s}
+          date={date}
+          days={days}
+          mobile={mobile}
+          view={view}
+          now={clock}
+          direction={direction}
+          can={can}
+          open={inspect}
+          create={add}
+          select={focusDay}
+          onSwipe={(n) => focusDay(shift(date, mobile ? n : 7 * n))}
+        />
+        {mobile && actions}
+        {!mobile && (
+          <div className="barBottom">
+            <span>
+              <Dot book={s.both} /> Lịch chung
+            </span>
+            <span className="emptyLegend">
+              <i /> Cùng rảnh
+            </span>
+            <button onClick={() => open('dates')}>
+              <CalendarDays size={15} />
+              Chọn ngày
+            </button>
+          </div>
+        )}
+      </main>
+      {modal === 'add' && form && (
+        <Editor
+          key={rerender}
+          s={s}
+          form={form}
+          me={me}
+          busy={saving}
+          save={save}
+          close={close}
+          templates={templates}
+          setTemplates={(items) => {
+            templatesSet(items)
+            try {
+              localStorage.setItem(storage, JSON.stringify(items))
+            } catch {
+              alertUser('Đã lưu lịch, chưa lưu được mẫu.')
+            }
+          }}
+          duplicate={(e) =>
+            add({ day: e.date, start: e.start, end: e.end }, can(form.lane) ? form.lane : undefined, e)
+          }
+        />
+      )}
+      {modal === 'settings' && (
+        <Settings
+          s={s}
+          me={me}
+          save={save}
+          days={days}
+          close={close}
+          busy={saving}
+          logout={() => {
+            localStorage.removeItem(storage)
+            void provider.logout()
+          }}
+        />
+      )}
+      {modal === 'free' && (
+        <Finder
+          s={s}
+          days={days}
+          date={date}
+          close={close}
+          choose={(t) => {
+            focusDay(t.day)
+            add(t, 'both')
+          }}
+        />
+      )}
+      {modal === 'demo' && (
+        <Dialog
+          title="Bản dùng thử"
+          close={close}
+          foot={
+            <button className="primary grow" onClick={close}>
+              Tiếp tục
+            </button>
+          }
+        >
+          <p>
+            Bạn đang xem dữ liệu mẫu. Hãy thử chỉnh cả hai lịch, tạo một cuộc hẹn chung hoặc tìm giờ rảnh.
+          </p>
+          <p>
+            Lịch thử chỉ lưu trong trình duyệt này và chưa đồng bộ với người khác. Bạn có thể xóa hoặc khôi
+            phục dữ liệu mẫu trong Cài đặt.
+          </p>
+        </Dialog>
+      )}
+      {modal === 'status' && (
+        <Dialog
+          title={'Hôm nay · ' + fmt(clock.minutes)}
+          close={close}
+          foot={
+            <button
+              className="primary grow"
+              onClick={() => {
+                focusDay(clock.day)
+                open('free')
+              }}
+            >
+              <CalendarHeart size={18} />
+              Tìm giờ rảnh
+            </button>
+          }
+        >
+          {people.map((k) => {
+            const next = hits(s, clock.day, k).find((h) => h.e.start > clock.minutes)
+            return (
+              <div key={k} className="status">
+                <div className="row">
+                  <Avatar book={s[k]} />
+                  <b>{s[k].name}</b>
+                </div>
+                <h3>{status(s, k, clock)}</h3>
+                <p className="muted small">
+                  {next
+                    ? 'Tiếp theo · ' + fmt(next.e.start) + ' · ' + next.e.title
+                    : 'Không có lịch tiếp theo hôm nay.'}
+                </p>
+              </div>
+            )
+          })}
+          <p className="muted small">Trạng thái dựa trên lịch đã nhập, theo giờ Việt Nam.</p>
+        </Dialog>
+      )}
+      {modal === 'dates' && (
+        <Dialog title="Chọn ngày" close={close}>
+          <div className="group">
+            <label className="line">
+              Đến ngày
+              <input
+                type="date"
+                value={date}
+                min="1900-01-01"
+                max="2099-12-31"
+                onChange={(e) => {
+                  if (e.target.value && e.target.validity.valid) focusDay(e.target.value)
+                }}
+              />
+            </label>
+          </div>
+          <button className="primary" onClick={close}>
+            Xem lịch
+          </button>
+        </Dialog>
+      )}
+      <AnimatePresence>
+        {note && !modal && (
+          <motion.div
+            className="toast"
+            role="status"
+            initial={{ y: 22, opacity: 0, x: '-50%' }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 8, opacity: 0 }}
+          >
+            <Check size={17} />
+            {note.msg}
+            {undo && (
+              <button onClick={() => save(undo.lane, undo.book, 'Đã hoàn tác', true)}>
+                <Undo2 size={15} />
+                Hoàn tác
+              </button>
+            )}
+            <button aria-label="Ẩn thông báo" onClick={() => notify(undefined)}>
+              <X size={15} />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {alert && !modal && (
+        <div role="alert" className="toast errorToast">
+          {alert}
+        </div>
+      )}
+      {alert && modal && <ModalError text={alert} clear={() => alertUser('')} />}
+    </div>
+  )
+}
+function ModalError({ text, clear }: { text: string; clear: () => void }) {
+  return (
+    <Dialog
+      title="Thông báo"
+      close={clear}
+      foot={
+        <button className="soft grow" onClick={clear}>
+          Đã hiểu
+        </button>
+      }
+    >
+      <p role="alert">{text}</p>
+    </Dialog>
+  )
+}
+createRoot(document.getElementById('root')!).render(
+  <MotionConfig reducedMotion="user">
+    <App />
+  </MotionConfig>,
+)

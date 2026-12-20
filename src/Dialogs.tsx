@@ -1,0 +1,767 @@
+import { useState, type ReactNode } from 'react'
+import {
+  CalendarHeart,
+  Check,
+  ChevronDown,
+  Copy,
+  LockKeyhole,
+  LogOut,
+  Plus,
+  Repeat2,
+  RotateCcw,
+  Trash2,
+  TriangleAlert,
+  Bookmark,
+  X,
+} from 'lucide-react'
+import {
+  type Book,
+  type Hit,
+  type Lane,
+  type Person,
+  type State,
+  type Entry,
+  type Scope,
+  type TimeSlot,
+  people,
+  lanes,
+  pretty,
+  weekdays,
+  wd,
+  short,
+  validate,
+  fmt,
+  toMins,
+  types,
+  edit,
+  conflicts,
+  free,
+  copyLast,
+  shift,
+  vnNow,
+} from './engine.ts'
+import { type Viewer, blankOrSample, mode } from './provider.ts'
+import { Dialog, icons, faces, Dot, Seg, Avatar } from './ui.tsx'
+export type FormModel = { hit?: Hit; draft: Entry; lane: Lane; rev: number }
+type Save = (l: Lane, book: Book, msg: string) => Promise<boolean>
+export type Pref = { title: string; start: number; end: number; kind: number }
+const scopeNames = { one: 'Chỉ lần này', future: 'Từ lần này trở đi', all: 'Cả chuỗi' }
+function ScopeRow({ value, change }: { value: Scope; change: (k: Scope) => void }) {
+  return (
+    <div className="choices">
+      {(['one', 'future', 'all'] as const).map((k) => (
+        <button key={k} type="button" onClick={() => change(k)} className={value === k ? 'picked' : ''}>
+          {scopeNames[k]}
+          {k === value && <Check size={17} />}
+        </button>
+      ))}
+    </div>
+  )
+}
+export function Editor({
+  s,
+  form,
+  me,
+  save,
+  busy,
+  close,
+  templates,
+  setTemplates,
+  duplicate,
+}: {
+  s: State
+  form: FormModel
+  me: Viewer
+  save: Save
+  busy: boolean
+  close: () => void
+  templates: Pref[]
+  setTemplates: (p: Pref[]) => void
+  duplicate: (e: Entry) => void
+}) {
+  const { hit } = form
+  const [lane, setLane] = useState(form.lane)
+  const [v, update] = useState(form.draft)
+  const [scope, setScope] = useState<Scope>('one')
+  const [remove, setRemove] = useState(false)
+  const [warning, warn] = useState('')
+  const [error, err] = useState('')
+  const [repeat, toggle] = useState(!!v.days.length)
+  const [pinned, pin] = useState(false)
+  const [viewScope, showScope] = useState(false)
+  const permitted = me === 'demo' || !hit || lane === 'both' || lane === me
+  const recurring = !!hit?.e.days.length
+  const patch = (props: Partial<Entry>) => {
+    warn('')
+    err('')
+    update((x) => ({ ...x, ...props }))
+  }
+  const change = (k: Scope) => {
+    setScope(k)
+    warn('')
+    err('')
+    if (!hit) return
+    const date =
+      k === 'all'
+        ? shift(hit.e.date, Math.round((Date.parse(form.draft.date) - Date.parse(hit.day)) / 86400000))
+        : form.draft.date
+    const diff = (new Date(form.draft.date).valueOf() - new Date(hit.day).valueOf()) / 86400000
+    const days = k === 'one' ? [] : hit.e.days.map((d) => (d + (diff % 7) + 7) % 7).sort()
+    patch({ date, days, until: k === 'one' ? '' : hit.e.until, skip: [] })
+    toggle(!!days.length)
+  }
+  async function submit() {
+    err('')
+    if (!permitted || busy) return
+    if (hit && s[lane].rev !== form.rev) {
+      err('Lịch đã được sửa trên thiết bị khác. Đóng và mở lại buổi này.')
+      return
+    }
+    const data: Entry = {
+      ...v,
+      title: v.title.trim(),
+      note: v.note.trim(),
+      days: repeat ? v.days : [],
+      until: repeat ? v.until : '',
+      skip: [],
+    }
+    if (!remove) {
+      if (repeat && !data.days.length) return err('Chọn ít nhất một ngày lặp trong tuần.')
+      const why = validate(data)
+      if (why) return err(why)
+    }
+    const next = edit(s[lane].entries, hit, remove ? null : data, scope)
+    if (!remove && !warning) {
+      const conflict = conflicts(s, lane, next, [next[next.length - 1]])
+      if (conflict) {
+        warn(
+          'Trùng với “' + conflict.title + '” ngày ' + pretty(conflict.day) + '. Bạn vẫn muốn lưu lịch này?',
+        )
+        return
+      }
+    }
+    if (
+      await save(
+        lane,
+        { ...s[lane], entries: next },
+        remove ? 'Đã xóa lịch' : hit ? 'Đã cập nhật lịch' : 'Đã thêm lịch',
+      )
+    ) {
+      if (!remove && pinned)
+        setTemplates(
+          [
+            { title: data.title, start: data.start, end: data.end, kind: data.kind },
+            ...templates.filter((x) => x.title !== data.title),
+          ].slice(0, 12),
+        )
+    }
+  }
+  if (!permitted && hit)
+    return (
+      <Dialog
+        title="Chi tiết lịch"
+        close={close}
+        foot={
+          <button className="primary grow" onClick={() => duplicate(v)}>
+            <Copy size={17} /> Sao chép vào lịch của mình
+          </button>
+        }
+      >
+        <div className="row">
+          <Avatar book={s[lane]} />
+          {s[lane].name}
+        </div>
+        <h2>{v.title}</h2>
+        <p>
+          {weekdays[wd(v.date)]}, {pretty(v.date)} · {fmt(v.start)} – {fmt(v.end)}
+        </p>
+        {recurring && <p>Lặp hằng tuần vào {hit.e.days.map((x) => short[x]).join(', ')}</p>}
+        {v.note && <p className="longText">{v.note}</p>}
+        <p className="muted row">
+          <LockKeyhole size={15} />
+          Chỉ chủ lịch có thể chỉnh sửa.
+        </p>
+      </Dialog>
+    )
+  if (remove)
+    return (
+      <Dialog
+        title="Xóa lịch"
+        locked={busy}
+        close={() => setRemove(false)}
+        foot={
+          <>
+            <button className="soft grow" onClick={() => setRemove(false)} disabled={busy}>
+              Quay lại
+            </button>
+            <button className="danger grow" onClick={submit} disabled={busy}>
+              <Trash2 size={16} /> Xóa lịch
+            </button>
+          </>
+        }
+      >
+        <p>
+          Xóa “{hit?.e.title}” lúc {fmt(hit!.e.start)} ngày {pretty(hit!.day)}?
+        </p>
+        {recurring && <ScopeRow value={scope} change={change} />}
+        {error && <p className="error">{error}</p>}
+      </Dialog>
+    )
+  const mayRepeat = !recurring || scope !== 'one'
+  const Icon = icons[v.kind]
+  const btn = busy ? 'Đang lưu…' : warning ? 'Vẫn lưu' : hit ? 'Lưu thay đổi' : 'Lưu lịch'
+  return (
+    <Dialog
+      title={hit ? 'Chỉnh sửa lịch' : 'Thêm lịch'}
+      close={close}
+      locked={busy}
+      foot={
+        <>
+          {hit && (
+            <button
+              disabled={busy}
+              className="soft destructive"
+              title="Xóa lịch"
+              aria-label="Xóa lịch"
+              onClick={() => {
+                setRemove(true)
+                warn('')
+              }}
+            >
+              <Trash2 size={18} />
+            </button>
+          )}
+          <button className="primary grow" disabled={busy} onClick={submit}>
+            {btn}
+          </button>
+        </>
+      }
+    >
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      {warning && (
+        <div className="warn" role="alert">
+          <TriangleAlert size={20} />
+          {warning}
+        </div>
+      )}
+      {!hit ? (
+        <Seg
+          value={lane}
+          onChange={(k) => {
+            setLane(k)
+            warn('')
+          }}
+          id="owner"
+          options={lanes
+            .filter((k) => me === 'demo' || k === me || k === 'both')
+            .map((k) => [
+              k,
+              <>
+                <Dot book={s[k]} />
+                {s[k].name}
+              </>,
+            ])}
+        />
+      ) : (
+        <div className="between">
+          <span className="row">
+            <Dot book={s[lane]} />
+            {s[lane].name}
+          </span>
+          <button className="link" onClick={() => duplicate(v)}>
+            <Copy size={16} />
+            Nhân bản
+          </button>
+        </div>
+      )}
+      {!hit && templates.length > 0 && (
+        <div className="quick">
+          {templates.map((p) => (
+            <span key={p.title}>
+              <button onClick={() => patch(p)}>{p.title}</button>
+              <button
+                aria-label={'Xóa mẫu ' + p.title}
+                onClick={() => setTemplates(templates.filter((t) => t !== p))}
+              >
+                <X size={15} />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="group">
+        <label className="titleInput">
+          <span className={'eventIcon tone-' + s[lane].color}>
+            <Icon size={22} />
+          </span>
+          <input
+            aria-label="Tên hoạt động"
+            maxLength={80}
+            placeholder="Tên hoạt động"
+            value={v.title}
+            onChange={(e) => patch({ title: e.target.value })}
+          />
+        </label>
+        <div className="icons">
+          {icons.map((Item, i) => (
+            <button
+              key={i}
+              className={'tone-' + s[lane].color + (v.kind === i ? ' selected' : '')}
+              aria-label={types[i]}
+              title={types[i]}
+              onClick={() =>
+                patch({ kind: i, title: !v.title || types.includes(v.title) ? types[i] : v.title })
+              }
+            >
+              <Item size={18} />
+            </button>
+          ))}
+        </div>
+      </div>
+      {recurring && (
+        <div className="group">
+          <button className="line" onClick={() => showScope(!viewScope)}>
+            <span>
+              <Repeat2 size={16} /> Áp dụng
+            </span>
+            <b>
+              {scopeNames[scope]}
+              <ChevronDown size={16} />
+            </b>
+          </button>
+          {viewScope && (
+            <ScopeRow
+              value={scope}
+              change={(k) => {
+                change(k)
+                showScope(false)
+              }}
+            />
+          )}
+        </div>
+      )}
+      <div className="group">
+        <label className="line">
+          <span>{repeat ? 'Bắt đầu' : 'Ngày'}</span>
+          <input
+            aria-label="Ngày bắt đầu"
+            type="date"
+            min="1900-01-01"
+            max="2099-12-31"
+            value={v.date}
+            onChange={(e) => patch({ date: e.target.value })}
+          />
+        </label>
+        <div className="line">
+          <span>Thời gian</span>
+          <span className="timeEdit">
+            <input
+              type="time"
+              aria-label="Giờ bắt đầu"
+              value={Number.isFinite(v.start) ? fmt(v.start) : ''}
+              onChange={(e) => {
+                const st = toMins(e.target.value)
+                patch({ start: st, ...(st >= v.end ? { end: Math.min(1440, st + 60) } : {}) })
+              }}
+            />
+            –
+            <input
+              type="time"
+              aria-label="Giờ kết thúc"
+              value={Number.isFinite(v.end) ? fmt(v.end % 1440) : ''}
+              onChange={(e) => {
+                const m = toMins(e.target.value)
+                patch({ end: m === 0 ? 1440 : m })
+              }}
+            />
+          </span>
+        </div>
+        {v.end === 1440 && <p className="hint">Kết thúc lúc nửa đêm.</p>}
+      </div>
+      {mayRepeat && (
+        <div className="group">
+          <button
+            className="line"
+            role="switch"
+            aria-checked={repeat}
+            onClick={() => {
+              toggle(!repeat)
+              patch({ days: v.days.length ? v.days : [v.date ? wd(v.date) : 0] })
+            }}
+          >
+            <span>
+              <Repeat2 size={17} /> Lặp hằng tuần
+            </span>
+            <i className={'switch ' + (repeat ? 'on' : '')} />
+          </button>
+          {repeat && (
+            <>
+              <div className="daysPick">
+                {short.map((d, i) => (
+                  <button
+                    key={d}
+                    className={v.days.includes(i) ? 'active' : ''}
+                    aria-pressed={v.days.includes(i)}
+                    onClick={() =>
+                      patch({
+                        days: v.days.includes(i) ? v.days.filter((n) => n !== i) : [...v.days, i].sort(),
+                      })
+                    }
+                  >
+                    {d}
+                  </button>
+                ))}
+              </div>
+              <div className="quick">
+                {[
+                  [0, 1, 2, 3, 4],
+                  [0, 2, 4],
+                  [5, 6],
+                ].map((p, i) => (
+                  <button key={i} onClick={() => patch({ days: p })}>
+                    {['T2 – T6', 'T2, T4, T6', 'Cuối tuần'][i]}
+                  </button>
+                ))}
+              </div>
+              <div className="line">
+                <span>Kết thúc</span>
+                {v.until ? (
+                  <span>
+                    <input
+                      aria-label="Ngày kết thúc"
+                      type="date"
+                      value={v.until}
+                      min={v.date}
+                      max="2099-12-31"
+                      onChange={(e) => patch({ until: e.target.value })}
+                    />
+                    <button aria-label="Bỏ giới hạn" onClick={() => patch({ until: '' })}>
+                      <X size={16} />
+                    </button>
+                  </span>
+                ) : (
+                  <button className="link" onClick={() => v.date && patch({ until: shift(v.date, 28) })}>
+                    Không giới hạn <ChevronDown size={15} />
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+      <textarea
+        rows={2}
+        maxLength={500}
+        placeholder="Ghi chú (tùy chọn)"
+        aria-label="Ghi chú"
+        value={v.note}
+        onChange={(e) => patch({ note: e.target.value })}
+      />
+      <label className="row small">
+        <input type="checkbox" checked={pinned} onChange={(e) => pin(e.target.checked)} />
+        <Bookmark size={16} /> Lưu làm mẫu trên máy này
+      </label>
+    </Dialog>
+  )
+}
+export function Finder({
+  s,
+  days,
+  date,
+  close,
+  choose,
+}: {
+  s: State
+  days: string[]
+  date: string
+  close: () => void
+  choose: (slot: TimeSlot) => void
+}) {
+  const [duration, set] = useState(60),
+    [range, period] = useState('week'),
+    [from, start] = useState(480),
+    [to, end] = useState(1320)
+  const now = vnNow()
+  const result = free(s, range === 'week' ? days : [date], from, to, duration)
+    .filter((t) => t.day >= now.day)
+    .map((t) =>
+      t.day === now.day ? { ...t, start: Math.max(t.start, Math.ceil(now.minutes / 15) * 15) } : t,
+    )
+    .filter((t) => t.end - t.start >= duration)
+  return (
+    <Dialog title="Tìm giờ rảnh" close={close}>
+      <Seg
+        id="findRange"
+        value={range}
+        onChange={period}
+        options={[
+          ['day', 'Ngày ' + pretty(date)],
+          ['week', pretty(days[0]) + ' – ' + pretty(days[6])],
+        ]}
+      />
+      <div className="group">
+        <div className="line">
+          Khoảng giờ
+          <span className="timeEdit">
+            <input
+              type="time"
+              aria-label="Tìm từ"
+              value={fmt(from)}
+              onChange={(e) => start(toMins(e.target.value) || 0)}
+            />
+            –
+            <input
+              type="time"
+              aria-label="Tìm đến"
+              value={fmt(to % 1440)}
+              onChange={(e) => end(toMins(e.target.value) || 1440)}
+            />
+          </span>
+        </div>
+        <div className="line">
+          Ít nhất
+          <span className="quick">
+            {[30, 60, 120].map((n) => (
+              <button key={n} className={duration === n ? 'picked' : ''} onClick={() => set(n)}>
+                {n < 60 ? '30 phút' : n / 60 + ' giờ'}
+              </button>
+            ))}
+          </span>
+        </div>
+      </div>
+      <h3>{result.length ? result.length + ' khoảng trống chung' : 'Chưa có khung giờ phù hợp'}</h3>
+      {!result.length && (
+        <p className="muted">
+          {from >= to
+            ? 'Giờ kết thúc phải sau giờ bắt đầu.'
+            : days[6] < now.day
+              ? 'Tuần này đã qua. Hãy chuyển sang tuần khác.'
+              : 'Thử khoảng thời gian ngắn hơn hoặc chọn cả tuần.'}
+        </p>
+      )}
+      {result.map((t) => (
+        <button
+          key={t.day + t.start}
+          className="freeResult"
+          onClick={() => choose({ ...t, end: t.start + duration })}
+        >
+          <CalendarHeart size={21} />
+          <span>
+            <b>
+              {weekdays[wd(t.day)]}, {pretty(t.day)}
+            </b>
+            <small>
+              {fmt(t.start)} – {fmt(t.end)}
+            </small>
+          </span>
+          <Plus size={20} />
+        </button>
+      ))}
+    </Dialog>
+  )
+}
+export function Settings({
+  s,
+  me,
+  save,
+  busy,
+  close,
+  logout,
+  days,
+}: {
+  s: State
+  me: Viewer
+  save: Save
+  busy: boolean
+  close: () => void
+  logout: () => void
+  days: string[]
+}) {
+  const person = me === 'b' ? 'b' : 'a'
+  const [sub, page] = useState('menu')
+  const [profile, pickProfile] = useState<Person>(person)
+  const [v, edit] = useState(s[person])
+  const [copyLane, copy] = useState<Lane>(person)
+  const [msg, message] = useState('')
+  const demo = me === 'demo'
+  const options = lanes.filter((l) => l === me || l === 'both' || demo)
+  function item(i: ReactNode, text: string, action: () => void) {
+    return (
+      <button className="line" onClick={action}>
+        <span>
+          {i}
+          {text}
+        </span>
+        <ChevronDown className="-rotate-90" size={17} />
+      </button>
+    )
+  }
+  if (sub === 'copy') {
+    const more = copyLast(s[copyLane].entries, days[0])
+    const clash = conflicts(s, copyLane, [...s[copyLane].entries, ...more], more)
+    return (
+      <Dialog
+        title="Sao chép tuần trước"
+        close={close}
+        locked={busy}
+        foot={
+          <button
+            disabled={!more.length || busy}
+            className="primary grow"
+            onClick={() =>
+              save(
+                copyLane,
+                { ...s[copyLane], entries: [...s[copyLane].entries, ...more] },
+                'Đã sao chép lịch',
+              )
+            }
+          >
+            Sao chép {more.length} buổi
+          </button>
+        }
+      >
+        <Seg id="copy" value={copyLane} onChange={copy} options={options.map((k) => [k, s[k].name])} />
+        <p>
+          Chép từ tuần {pretty(shift(days[0], -7))} vào tuần {pretty(days[0])}. Bỏ qua lịch đã có và những
+          buổi đã bỏ riêng.
+        </p>
+        {clash && (
+          <p className="warn">
+            Có lịch trùng với “{clash.title}” ngày {pretty(clash.day)}.
+          </p>
+        )}
+        {more.length ? (
+          more.map((e) => (
+            <div className="between" key={e.id}>
+              <b>{e.title}</b>
+              <span>
+                {pretty(e.date)} · {fmt(e.start)}
+              </span>
+            </div>
+          ))
+        ) : (
+          <p className="muted">Không còn buổi mới để sao chép.</p>
+        )}
+      </Dialog>
+    )
+  }
+  if (sub === 'profile')
+    return (
+      <Dialog
+        title="Hồ sơ"
+        close={close}
+        locked={busy}
+        foot={
+          <button
+            disabled={busy || !v.name.trim()}
+            className="primary grow"
+            onClick={() => {
+              if (v.color === s[profile === 'a' ? 'b' : 'a'].color) {
+                message('Chọn màu khác với người kia để dễ phân biệt.')
+                return
+              }
+              save(profile, { ...v, name: v.name.trim() }, 'Đã lưu hồ sơ')
+            }}
+          >
+            Lưu hồ sơ
+          </button>
+        }
+      >
+        <div className="group">
+          <label className="titleInput">
+            <Avatar book={v} />
+            <input
+              aria-label="Tên hiển thị"
+              value={v.name}
+              maxLength={12}
+              onChange={(e) => edit({ ...v, name: e.target.value })}
+            />
+          </label>
+          <div className="icons">
+            {faces.map((Face, i) => (
+              <button
+                key={i}
+                className={'tone-' + v.color + (v.avatar === i ? ' selected' : '')}
+                aria-label={'Ảnh đại diện ' + (i + 1)}
+                onClick={() => edit({ ...v, avatar: i })}
+              >
+                <Face size={22} />
+              </button>
+            ))}
+          </div>
+        </div>
+        <h3>Màu lịch cá nhân</h3>
+        <div className="icons">
+          {[0, 1, 3, 4, 5].map((i) => (
+            <button
+              key={i}
+              className={'swatch tone-' + i}
+              aria-label={'Màu ' + i}
+              onClick={() => {
+                message('')
+                edit({ ...v, color: i })
+              }}
+            >
+              {v.color === i && <Check size={18} />}
+            </button>
+          ))}
+        </div>
+        {msg && <p className="error">{msg}</p>}
+      </Dialog>
+    )
+  if (sub === 'clear' || sub === 'reset')
+    return (
+      <Dialog
+        title={sub === 'clear' ? 'Xóa toàn bộ lịch thử?' : 'Khôi phục lịch mẫu?'}
+        close={close}
+        foot={
+          <>
+            <button className="soft grow" onClick={close}>
+              Hủy
+            </button>
+            <button className="danger grow" onClick={() => blankOrSample(sub === 'reset')}>
+              Xác nhận
+            </button>
+          </>
+        }
+      >
+        <p>Lịch thử và hồ sơ trên trình duyệt này sẽ được thay thế. Không thể hoàn tác.</p>
+      </Dialog>
+    )
+  return (
+    <Dialog title="Cài đặt" close={close}>
+      <h3>Hồ sơ</h3>
+      <div className="group">
+        {people
+          .filter((k) => demo || k === me)
+          .map((k) => (
+            <div key={k}>
+              {item(<Avatar book={s[k]} />, s[k].name, () => {
+                pickProfile(k)
+                edit(s[k])
+                page('profile')
+              })}
+            </div>
+          ))}
+      </div>
+      <div className="group">
+        {item(<Copy size={18} />, 'Sao chép lịch tuần trước', () => page('copy'))}
+        {demo && item(<RotateCcw size={18} />, 'Khôi phục lịch mẫu', () => page('reset'))}
+        {demo && item(<Trash2 size={18} />, 'Xóa toàn bộ lịch thử', () => page('clear'))}
+        {!demo && item(<LogOut size={18} />, 'Đăng xuất', logout)}
+      </div>
+      <p className="muted small">
+        Múi giờ Việt Nam (GMT+7).{' '}
+        {demo
+          ? 'Bạn có thể chỉnh cả hai lịch trong bản thử. Dữ liệu chỉ được lưu trong trình duyệt này.'
+          : 'Đã kết nối ' +
+            (mode === 'firebase' ? 'Firebase' : 'Supabase') +
+            '. Hai bạn có thể cùng sửa lịch chung.'}
+      </p>
+    </Dialog>
+  )
+}

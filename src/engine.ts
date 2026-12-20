@@ -1,0 +1,271 @@
+export const weekdays = ['Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy', 'Chủ nhật']
+export const short = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+export const types = [
+  'Đi làm',
+  'Tập gym',
+  'Học tập',
+  'Ăn uống',
+  'Cà phê',
+  'Hẹn hò',
+  'Giải trí',
+  'Di chuyển',
+  'Việc riêng',
+]
+export type Person = 'a' | 'b'
+export type Lane = Person | 'both'
+export type Entry = {
+  id: string
+  title: string
+  note: string
+  kind: number
+  date: string
+  start: number
+  end: number
+  days: number[]
+  until: string
+  skip: string[]
+}
+export type Book = { rev: number; entries: Entry[]; name: string; color: number; avatar: number }
+export type State = Record<Lane, Book>
+export type Hit = { e: Entry; day: string; lane: Lane }
+export type Scope = 'one' | 'future' | 'all'
+export type TimeSlot = { day: string; start: number; end: number }
+export const lanes: Lane[] = ['a', 'b', 'both']
+export const people: Person[] = ['a', 'b']
+export const pad = (n: number) => String(n).padStart(2, '0')
+export const fmt = (m: number) => pad(Math.floor(m / 60)) + ':' + pad(m % 60)
+export const toMins = (v: string) => (v ? Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5)) : NaN)
+export const newId = () => crypto.randomUUID()
+export const dateKey = (time: number) => new Date(time).toISOString().slice(0, 10)
+export function vnNow(ts = Date.now()) {
+  const t = ts + 7 * 3600000
+  return { day: dateKey(t), minutes: Math.floor(t / 60000) % 1440 }
+}
+export const shift = (day: string, n: number) => dateKey(Date.parse(day + 'T00:00:00Z') + 86400000 * n)
+export const wd = (day: string) => (new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7
+export const monday = (day: string) => shift(day, -wd(day))
+export const week = (day: string) => short.map((_, i) => shift(monday(day), i))
+export const pretty = (d: string) => d.slice(-2) + '/' + d.slice(5, 7)
+export function rangeLabel(from: string, to: string) {
+  const span = from.slice(0, 4) !== to.slice(0, 4)
+  if (span) return pretty(from) + '/' + from.slice(0, 4) + ' – ' + pretty(to) + '/' + to.slice(0, 4)
+  if (from.slice(5, 7) !== to.slice(5, 7)) return pretty(from) + ' – ' + pretty(to)
+  return Number(from.slice(-2)) + ' – ' + Number(to.slice(-2)) + ' tháng ' + Number(to.slice(5, 7))
+}
+export const entry = (day: string, start = 480, end = 540, props: Partial<Entry> = {}): Entry => ({
+  id: newId(),
+  title: '',
+  note: '',
+  kind: 0,
+  date: day,
+  start,
+  end,
+  days: [],
+  until: '',
+  skip: [],
+  ...props,
+})
+export function empty(): State {
+  return {
+    a: { rev: 0, entries: [], name: 'Anh', avatar: 0, color: 0 },
+    b: { rev: 0, entries: [], name: 'Em', avatar: 0, color: 1 },
+    both: { rev: 0, entries: [], name: 'Lịch chung', avatar: 0, color: 2 },
+  }
+}
+export function example(day: string): State {
+  const first = monday(day),
+    s = empty()
+  const add = (
+    who: Lane,
+    title: string,
+    kind: number,
+    a: number,
+    b: number,
+    days: number[],
+    repeat = true,
+  ) => {
+    s[who].entries.push(
+      entry(shift(first, repeat ? -14 : days[0]), a * 60, b * 60, { title, kind, days: repeat ? days : [] }),
+    )
+  }
+  add('a', 'Đi làm', 0, 8, 12, [0, 1, 2, 3, 4])
+  add('a', 'Làm việc', 0, 13.5, 17, [0, 1, 2, 3, 4])
+  add('a', 'Tập gym', 1, 18, 19.5, [0, 2, 4])
+  add('a', 'Dạy học', 2, 19, 21, [1], false)
+  add('a', 'Bóng bàn', 1, 9, 11, [5])
+  add('a', 'Soạn bài', 2, 14, 16, [6], false)
+  add('b', 'Đi làm', 0, 9, 12.5, [0, 2, 4])
+  add('b', 'Họp nhóm', 0, 9.5, 11.5, [1, 3])
+  add('b', 'Làm việc', 0, 14, 17.5, [0, 1, 3, 4])
+  add('b', 'Học tập', 2, 14, 16, [2])
+  add('b', 'Yoga', 1, 18, 19.5, [1])
+  add('b', 'Tiếng Nhật', 2, 18.5, 20, [0, 2])
+  add('b', 'Cà phê', 4, 10, 11.5, [5], false)
+  add('b', 'Đi chợ', 8, 8, 9.5, [6], false)
+  add('b', 'Đọc sách', 2, 16, 17.5, [6], false)
+  add('both', 'Ăn tối', 3, 19, 21, [3], false)
+  add('both', 'Xem phim', 6, 19.5, 22, [5], false)
+  add('both', 'Ăn trưa', 5, 11, 13, [6], false)
+  add('both', 'Đi dạo', 5, 18, 19.5, [6], false)
+  return s
+}
+export function happens(e: Entry, d: string) {
+  return !e.days.length
+    ? e.date === d
+    : d >= e.date && (!e.until || d <= e.until) && e.days.includes(wd(d)) && !e.skip.includes(d)
+}
+export function hits(s: State, d: string, view: Lane = 'both'): Hit[] {
+  return lanes
+    .flatMap((lane) =>
+      view === 'both' || view === lane || lane === 'both'
+        ? s[lane].entries.filter((e) => happens(e, d)).map((e) => ({ e, lane, day: d }))
+        : [],
+    )
+    .sort((a, b) => a.e.start - b.e.start || b.e.end - a.e.end)
+}
+export function free(s: State, dates: string[], from = 480, to = 1320, duration = 60): TimeSlot[] {
+  const result: TimeSlot[] = []
+  for (const day of dates) {
+    let pos = from
+    for (const { e } of hits(s, day)) {
+      if (e.start >= to) break
+      if (e.start - pos >= duration) result.push({ day, start: pos, end: e.start })
+      pos = Math.max(pos, e.end)
+    }
+    if (to - pos >= duration) result.push({ day, start: pos, end: to })
+  }
+  return result
+}
+export function edit(
+  list: Entry[],
+  hit: Hit | undefined,
+  draft: Entry | null,
+  scope: Scope = 'one',
+): Entry[] {
+  if (!hit) return draft ? [...list, draft] : list
+  const { e, day } = hit
+  if (!list.some((v) => v.id === e.id)) throw Error('Lịch đã thay đổi. Hãy mở lại buổi này.')
+  const rest = list.filter((v) => v.id !== e.id)
+  if (!e.days.length || scope === 'all') {
+    if (!draft) return rest
+    const diff = Date.parse(draft.date) - Date.parse(e.date)
+    return [
+      ...rest,
+      { ...draft, id: e.id, skip: draft.days.length ? e.skip.map((d) => dateKey(Date.parse(d) + diff)) : [] },
+    ]
+  }
+  if (scope === 'one') {
+    const result = [...rest, { ...e, skip: [...e.skip, day] }]
+    return draft ? [...result, { ...draft, id: newId(), days: [], until: '', skip: [] }] : result
+  }
+  const result = weekdays.some((_, i) => shift(e.date, i) < day && e.days.includes(wd(shift(e.date, i))))
+    ? [...rest, { ...e, until: shift(day, -1), skip: e.skip.filter((d) => d < day) }]
+    : rest
+  return draft
+    ? [...result, { ...draft, id: newId(), skip: draft.days.length ? e.skip.filter((d) => d >= day) : [] }]
+    : result
+}
+export function copyLast(items: Entry[], from: string) {
+  const copy: Entry[] = []
+  for (const day of week(from)) {
+    const before = shift(day, -7)
+    for (const e of items.filter((v) => happens(v, before))) {
+      if (
+        happens(e, day) ||
+        e.skip.includes(day) ||
+        [...items, ...copy].some(
+          (v) => happens(v, day) && v.start === e.start && v.end === e.end && v.title === e.title,
+        )
+      )
+        continue
+      copy.push({ ...e, id: newId(), date: day, days: [], until: '', skip: [] })
+    }
+  }
+  return copy
+}
+// Two repeating schedules can collide only on a common weekday, excluding skipped dates.
+export function overlap(a: Entry, b: Entry): string | undefined {
+  if (a.start >= b.end || a.end <= b.start) return
+  if (!a.days.length) return happens(b, a.date) ? a.date : undefined
+  if (!b.days.length) return happens(a, b.date) ? b.date : undefined
+  if (!a.days.some((d) => b.days.includes(d))) return
+  let d = a.date > b.date ? a.date : b.date
+  const cap = 7 * (a.skip.length + b.skip.length + 1)
+  for (let i = 0; i < cap; i++, d = shift(d, 1)) {
+    if ((a.until && d > a.until) || (b.until && d > b.until)) return
+    if (happens(a, d) && happens(b, d)) return d
+  }
+}
+export function conflicts(s: State, lane: Lane, updated: Entry[], added: Entry[]) {
+  const other = lanes
+    .filter((x) => x !== lane && (x === 'both' || lane === 'both'))
+    .flatMap((x) => s[x].entries)
+  for (const e of added)
+    for (const v of [...updated, ...other]) {
+      if (e.id === v.id) continue
+      const d = overlap(e, v)
+      if (d) return { day: d, title: v.title }
+    }
+}
+export function validate(e: Entry) {
+  if (!e.title.trim()) return 'Bạn đặt tên cho lịch này nhé.'
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(e.date) ||
+    !Number.isFinite(Date.parse(e.date)) ||
+    e.date < '1900-01-01' ||
+    e.date > '2099-12-31'
+  )
+    return 'Chọn ngày trong khoảng 1900 đến 2099.'
+  if (
+    !Number.isInteger(e.start) ||
+    !Number.isInteger(e.end) ||
+    e.start < 0 ||
+    e.end > 1440 ||
+    e.end <= e.start
+  )
+    return 'Giờ kết thúc phải sau giờ bắt đầu trong ngày.'
+  if (
+    e.days.length &&
+    e.until &&
+    (e.until < '1900-01-01' ||
+      e.until > '2099-12-31' ||
+      !weekdays.some((_, i) => happens({ ...e, skip: [] }, shift(e.date, i))))
+  )
+    return 'Không có buổi nào trong khoảng ngày đã chọn.'
+  return ''
+}
+export function validBook(b: Book) {
+  return (
+    !!b &&
+    Number.isInteger(b.rev) &&
+    typeof b.name === 'string' &&
+    !!b.name.trim() &&
+    b.name.length <= 20 &&
+    Number.isInteger(b.avatar) &&
+    b.avatar >= 0 &&
+    b.avatar < 6 &&
+    Number.isInteger(b.color) &&
+    b.color >= 0 &&
+    b.color < 6 &&
+    Array.isArray(b.entries) &&
+    b.entries.length <= 2000 &&
+    b.entries.every(
+      (e: Entry) =>
+        e &&
+        typeof e.id === 'string' &&
+        typeof e.title === 'string' &&
+        e.title.length <= 80 &&
+        typeof e.note === 'string' &&
+        e.note.length <= 500 &&
+        Number.isInteger(e.kind) &&
+        !!types[e.kind] &&
+        Array.isArray(e.days) &&
+        e.days.every((x) => Number.isInteger(x) && x >= 0 && x < 7) &&
+        typeof e.until === 'string' &&
+        Array.isArray(e.skip) &&
+        e.skip.every((d) => typeof d === 'string') &&
+        typeof e.date === 'string' &&
+        !validate({ ...e, skip: [] }),
+    )
+  )
+}

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+*.log
+.env*
+!.env.example
+coverage/
+.DS_Store
+*.local
+
+.firebase/
+.firebaserc
+
+dist-pages/

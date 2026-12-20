@@ -1,0 +1,34 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function verified() {
+   return request.auth != null && request.auth.token.email_verified == true
+    && request.auth.token.firebase.sign_in_provider == 'google.com';
+  }
+  function member() {
+   let pair=get(/databases/$(database)/documents/access/pair).data;
+   return verified() && request.auth.token.email in [pair.a,pair.b] && pair.a != pair.b;
+  }
+  match /access/pair {
+   allow get: if verified() && request.auth.token.email in [resource.data.a,resource.data.b]
+    && resource.data.a != resource.data.b;
+  }
+  match /books/{slot} {
+   function canEdit(){
+    return member() && (slot == 'both' ||
+     (slot in ['a','b'] && get(/databases/$(database)/documents/access/pair).data[slot]==request.auth.token.email));
+   }
+   function valid(){
+    let v=request.resource.data;
+    return v.keys().hasOnly(['entries','name','color','avatar','rev'])
+     && v.name is string && v.name.size()>0 && v.name.size()<=20
+     && v.color is int && v.color>=0 && v.color<=5
+     && v.avatar is int && v.avatar>=0 && v.avatar<=5
+     && v.entries is list && v.entries.size()<=2000 && v.rev is int;
+   }
+   allow get: if member() && slot in ['a','b','both'];
+   allow create: if canEdit() && valid() && request.resource.data.rev == 1;
+   allow update: if canEdit() && valid() && request.resource.data.rev == resource.data.rev+1;
+  }
+ }
+}
