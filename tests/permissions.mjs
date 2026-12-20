@@ -1,3 +1,4 @@
+import { checkPush } from './notifications.mjs'
 import { checkTogether } from './together.mjs'
 import { PGlite } from '@electric-sql/pglite'
 import { readFileSync } from 'node:fs'
@@ -107,6 +108,7 @@ for (const [id, slot] of [
   console.log('PASS role', slot, 'can modify', update.rows)
 }
 await checkTogether(db, a, b, c)
+await checkPush(db, a, b, c)
 for (const change of [
   'update auth.users set email_confirmed_at=null',
   "update auth.users set email='other',email_confirmed_at=now()",

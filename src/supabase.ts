@@ -23,7 +23,9 @@ export async function make(): Promise<Provider> {
     },
     ...accountAccess(url, publishableKey, (credentials) => db.auth.signInWithPassword(credentials)),
     async logout() {
-      if (pair) await deviceVault(pair.scope, null).catch(() => {})
+      if (pair) {
+        await Promise.allSettled([deviceVault(pair.scope, null), pair.alerts.signOut()])
+      }
       await db.auth.signOut({ scope: 'local' })
       location.replace(location.pathname)
     },

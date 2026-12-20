@@ -1,3 +1,4 @@
+import { notifications } from './notifications.ts'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Person } from './engine.ts'
 import type { Envelope } from './chatCrypto.ts'
@@ -18,6 +19,7 @@ const fields = 'seq,id,sender,nonce,sealed,created_at'
 export function together(db: SupabaseClient, scope: string) {
   return {
     scope,
+    alerts: notifications(db, scope),
     async read(me: Person): Promise<Overview> {
       const { data, error } = await db.rpc('duo_overview')
       if (error || !data || data.me !== me || !Array.isArray(data.a) || !Array.isArray(data.b))

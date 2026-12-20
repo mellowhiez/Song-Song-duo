@@ -12,6 +12,7 @@ import {
   Trash2,
   TriangleAlert,
   Bookmark,
+  BellRing,
   X,
 } from 'lucide-react'
 import {
@@ -565,6 +566,7 @@ export function Finder({
   )
 }
 export function Settings({
+  alerts,
   s,
   me,
   save,
@@ -578,6 +580,7 @@ export function Settings({
   save: Save
   busy: boolean
   close: () => void
+  alerts?: () => void
   logout: () => void
   days: string[]
 }) {
@@ -749,6 +752,7 @@ export function Settings({
           ))}
       </div>
       <div className="group">
+        {alerts && item(<BellRing size={18} />, 'Thông báo', alerts)}
         {item(<Copy size={18} />, 'Sao chép lịch tuần trước', () => page('copy'))}
         {demo && item(<RotateCcw size={18} />, 'Khôi phục lịch mẫu', () => page('reset'))}
         {demo && item(<Trash2 size={18} />, 'Xóa toàn bộ lịch thử', () => page('clear'))}

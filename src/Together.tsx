@@ -9,9 +9,29 @@ import { CatBadge } from './Mochi.tsx'
 import { Streak } from './Streak.tsx'
 import { Chat } from './Chat.tsx'
 
-export function Together({ s, me, api, day }: { s: State; me: Person; api: TogetherAPI; day: string }) {
+export function Together({
+  s,
+  me,
+  api,
+  day,
+  target,
+  routed,
+}: {
+  s: State
+  me: Person
+  api: TogetherAPI
+  day: string
+  target: 'chat' | 'pet' | null
+  routed: () => void
+}) {
   const [info, setInfo] = useState<Overview>()
   const [show, open] = useState<'pet' | 'chat' | null>(null)
+  useEffect(() => {
+    if (target && (!show || show === target)) {
+      open(target)
+      routed()
+    }
+  }, [target, show, routed])
   const [offline, setOffline] = useState(false),
     [pulse, tick] = useState(0)
   const [vault, setVault] = useState<Vault | null>()

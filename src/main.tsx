@@ -48,6 +48,8 @@ import { Brand, Avatar, Dialog, Dot, Seg } from './ui.tsx'
 import { Editor, Settings, Finder, type FormModel, type Pref } from './Dialogs.tsx'
 import { Calendar } from './Calendar.tsx'
 import { Together } from './Together.tsx'
+import { NotificationSettings } from './NotificationSettings.tsx'
+import { notificationKind } from './notifications.ts'
 import { AccountForm } from './AccountForm.tsx'
 import { WaitingForConfig, WaitingForEmail } from './connection.ts'
 const emailPending = 'Đăng nhập bằng email đang tạm ngừng. Hãy thử lại sau.'
@@ -55,7 +57,8 @@ const waiting = 'Trang web đã sẵn sàng. Hai bạn có thể đăng nhập s
 import '@fontsource-variable/inter'
 import './style.css'
 import './together.css'
-type View = 'settings' | 'add' | 'free' | 'demo' | 'status' | 'dates' | null
+import './notifications.css'
+type View = 'notifications' | 'settings' | 'add' | 'free' | 'demo' | 'status' | 'dates' | null
 type Notice = { msg: string; undo?: { lane: Lane; book: Book } }
 function useMobile() {
   const [mobile, set] = useState(matchMedia('(max-width: 979px)').matches)
@@ -152,6 +155,38 @@ function App() {
   const [direction, dir] = useState(1)
   const [reset, resetScroll] = useState(0)
   const [rerender, force] = useState(0)
+  const [target, route] = useState(() => notificationKind(location.hash))
+  useEffect(() => {
+    const visit = () => {
+      const kind = notificationKind(location.hash)
+      if (kind) route(kind)
+    }
+    const notification = (e: MessageEvent) => {
+      if (e.data?.type !== 'song-song:notification' || !['chat', 'pet', 'test'].includes(e.data.kind)) return
+      route(e.data.kind)
+    }
+    window.addEventListener('hashchange', visit)
+    navigator.serviceWorker?.addEventListener('message', notification)
+    return () => {
+      window.removeEventListener('hashchange', visit)
+      navigator.serviceWorker?.removeEventListener('message', notification)
+    }
+  }, [])
+  function routed() {
+    if (notificationKind(location.hash)) history.replaceState(null, '', location.pathname + location.search)
+    route(null)
+  }
+  useEffect(() => {
+    if (
+      target === 'test' &&
+      data &&
+      provider?.pair &&
+      (!modal || modal === 'settings' || modal === 'notifications')
+    ) {
+      open('notifications')
+      routed()
+    }
+  }, [data, modal, target, provider])
   const dayRef = useRef(clock.day)
   const days = week(date),
     first = days[0]
@@ -413,7 +448,15 @@ function App() {
           <div className="profiles">{statusRow}</div>
           <div className={'tools' + (provider.pair ? ' paired' : '')}>
             {provider.pair && me !== 'demo' && (
-              <Together key={provider.pair.scope} s={s} api={provider.pair} me={me} day={clock.day} />
+              <Together
+                key={provider.pair.scope}
+                s={s}
+                api={provider.pair}
+                me={me}
+                day={clock.day}
+                target={modal || target === 'test' ? null : target}
+                routed={routed}
+              />
             )}
             {demo ? (
               <button className="demo" onClick={() => open('demo')}>
@@ -540,8 +583,12 @@ function App() {
           }
         />
       )}
+      {modal === 'notifications' && provider.pair && (
+        <NotificationSettings api={provider.pair.alerts} close={close} back={() => open('settings')} />
+      )}
       {modal === 'settings' && (
         <Settings
+          alerts={provider.pair ? () => open('notifications') : undefined}
           s={s}
           me={me}
           save={save}
