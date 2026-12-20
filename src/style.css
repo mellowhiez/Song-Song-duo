@@ -725,6 +725,28 @@ h1 {
   line-height: 1.5;
   margin-top: 2px;
 }
+.nightMark {
+  font-size: 0.64rem;
+  margin-left: 3px;
+  vertical-align: 1px;
+}
+.midnightEdge {
+  height: 76px;
+  display: flex;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.midnightEdge span {
+  width: var(--axis);
+  text-align: center;
+  transform: translateY(-0.55em);
+}
+.midnightEdge::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--hair);
+}
 .nightNote {
   font-size: 0.78rem;
   line-height: 1.35;

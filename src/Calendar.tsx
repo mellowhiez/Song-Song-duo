@@ -387,8 +387,9 @@ export function Calendar({
                             />
                           )}
                           {e.title}
+                          {overnight && !h.morning && px < 52 && <sup className="nightMark">+1</sup>}
                         </b>
-                        {overnight && px >= 42 ? (
+                        {overnight && px >= 52 ? (
                           <span className="nightNote">
                             {h.morning ? (
                               <>
@@ -402,6 +403,7 @@ export function Calendar({
                             )}
                           </span>
                         ) : (
+                          !overnight &&
                           px >= 42 && (
                             <span className="eventTime">
                               {fmt(e.start)}
@@ -434,6 +436,11 @@ export function Calendar({
             ))}
           </motion.div>
         </div>
+        {dates.some(({ all }) => all.some((h) => h.end === 1440)) && (
+          <div className="midnightEdge" aria-hidden="true">
+            <span>24:00</span>
+          </div>
+        )}
       </div>
     </div>
   )
