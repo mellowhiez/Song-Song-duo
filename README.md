@@ -39,6 +39,25 @@ Khi tạo tài khoản, cơ sở dữ liệu xóa giá trị băm của mã và 
 - Mở **Cài đặt** để thay tên, biểu tượng, màu lịch và sao chép tuần trước. Chọn biểu tượng mặt trăng để đổi giao diện. Trên iPhone có thể mở đường dẫn Pages bằng Safari, bấm Chia sẻ rồi chọn Thêm vào Màn hình chính.
 - Lịch thật cần mạng. Nếu không lưu được, giữ bảng chỉnh sửa mở và thử lại sau khi kết nối. Đăng xuất khi dùng máy chung. Mẫu hoạt động là tùy chọn được lưu riêng trên thiết bị.
 
+## Điểm danh và nuôi Mochi
+
+Chạm vào mèo trên thanh công cụ rồi bấm **Điểm danh hôm nay**. Mỗi người chỉ ghi được lượt của chính mình trong ngày hiện tại. Cả hai phải điểm danh trước 0h giờ Việt Nam để tăng chuỗi. Trong lúc chờ lượt thứ hai, ứng dụng giữ chuỗi đến hết ngày. Nếu bỏ lỡ, chuỗi về 0 và Mochi nhỏ lại. Kỷ lục vẫn còn. Các trái tim đánh dấu ngày đủ hai lượt, ký hiệu ½ là ngày có một lượt.
+
+Cứ đủ 10 ngày liên tiếp, Mochi tròn thêm một chút. Chạm vào mèo để vuốt ve. **Xem lúc lớn** cho xem các mốc, không sửa dữ liệu. Ngày điểm danh và thành viên được kiểm soát bởi cơ sở dữ liệu, độc lập với ngày đang xem trong lịch.
+
+## Tin nhắn giữa hai người
+
+1. Một người bấm biểu tượng tin nhắn và **Tạo mã ghép đôi**. Sao chép mã vào trình quản lý mật khẩu, xác nhận đã lưu rồi bấm **Bắt đầu trò chuyện**.
+2. Gửi riêng mã qua một kênh tin cậy cho người kia. Người kia đăng nhập vào lịch, mở tin nhắn và dán mã. Mã này khác mã mời dùng một lần để kích hoạt tài khoản.
+3. Cả hai giữ bản sao mã để chuyển máy. Chỉ bật ghi nhớ trên máy riêng. Bấm **Mã hóa đầu cuối** trong cửa sổ chat để khóa lại và xóa khóa được lưu trên thiết bị. Khi đăng xuất cũng cần nhập lại mã. Nếu mất mã và không còn thiết bị mở được chat, máy chủ không thể khôi phục nội dung.
+4. Nhấn Enter trên máy tính để gửi, Shift + Enter để xuống dòng. Mỗi tin tối đa 2.000 đơn vị UTF-16. Tin cũ được tải theo lô 40 tin. Dấu chấm xanh báo tin chưa đọc trên thiết bị hiện tại.
+
+Tin được mã hóa và xác thực trong trình duyệt bằng [Web Crypto AES-GCM](https://developer.mozilla.org/en-US/docs/Web/API/AesGcmParams) với khóa ngẫu nhiên 256 bit, IV ngẫu nhiên 96 bit riêng cho từng tin và mã xác thực 128 bit. ID tin, người gửi, phiên bản và dấu vân tay của phòng nằm trong dữ liệu xác thực bổ sung. Máy chủ lưu dấu vân tay SHA-256 của khóa, bản mã, IV và thông tin như người gửi, số thứ tự, thời gian và độ dài. Khóa ghi nhớ là CryptoKey không cho xuất, lưu trong IndexedDB riêng cho tài khoản. Mã ghép đôi không được gửi qua API hoặc đưa vào URL.
+
+Đây là một khóa chung cho hai người. Ai có khóa và bản mã có thể đọc lịch sử. Không có cơ chế thay khóa theo từng tin hay bảo mật chuyển tiếp. Phải tin cậy thiết bị, trình duyệt và mã JavaScript do trang cung cấp. Không lưu mã vào ghi chú lịch. Lịch và lượt điểm danh dùng quyền truy cập của cơ sở dữ liệu, không được mã hóa bằng khóa chat.
+
+Khi cài một dự án mới, chạy [backend/together.sql](backend/together.sql) đúng một lần sau khi hoàn tất [backend/supabase.sql](backend/supabase.sql). Các bảng mới dùng lại `my_calendar_slot()` và chỉ cho phép thêm đúng cột. [Supabase Realtime](https://supabase.com/docs/guides/realtime/postgres-changes) báo khi có lượt mới. Giao diện cũng tải lại khi trở về tab, khi kết nối lại và định kỳ khi đang mở.
+
 ## Kiểm tra khi triển khai
 
 Mở trang bằng hai tài khoản trên hai thiết bị, thử Wi-Fi và 4G/5G. Thêm một lịch của người thứ nhất rồi kiểm tra người thứ hai xem được nhưng không sửa được. Thêm một lịch chung và kiểm tra cả hai sửa được. Dùng cửa sổ riêng tư kiểm tra người chưa đăng nhập chỉ thấy màn hình đăng nhập và tài khoản thứ ba không đọc được lịch. Kiểm tra cả việc tải lại sau khi xóa riêng một buổi lặp. GitHub Pages cung cấp giao diện công khai. Quyền xem lịch do dịch vụ dữ liệu kiểm tra. Không dùng tên đường dẫn bí mật làm cơ chế bảo mật.

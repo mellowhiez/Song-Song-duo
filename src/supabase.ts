@@ -1,3 +1,5 @@
+import { together, type TogetherAPI } from './together.ts'
+import { deviceVault } from './chatCrypto.ts'
 import { accountAccess } from './account.ts'
 import { createClient } from '@supabase/supabase-js'
 import { empty, type Lane } from './engine.ts'
@@ -14,9 +16,14 @@ export async function make(): Promise<Provider> {
   const db = createClient(url, publishableKey, {
     auth: { detectSessionInUrl: false, storageKey: 'song-song:' + location.pathname },
   })
+  let pair: TogetherAPI | undefined
   return {
+    get pair() {
+      return pair
+    },
     ...accountAccess(url, publishableKey, (credentials) => db.auth.signInWithPassword(credentials)),
     async logout() {
+      if (pair) await deviceVault(pair.scope, null).catch(() => {})
       await db.auth.signOut({ scope: 'local' })
       location.replace(location.pathname)
     },
@@ -58,6 +65,7 @@ export async function make(): Promise<Provider> {
         if (stopped) return
         if (!session) {
           run++
+          pair = undefined
           uid = ''
           ready = false
           if (channel) {
@@ -72,6 +80,7 @@ export async function make(): Promise<Provider> {
           return
         }
         uid = session.user.id
+        pair = together(db, [url, location.pathname, uid].join('|'))
         ready = false
         next(null, 'a')
         setTimeout(() => {

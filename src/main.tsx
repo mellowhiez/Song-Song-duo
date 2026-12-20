@@ -47,12 +47,14 @@ import {
 import { Brand, Avatar, Dialog, Dot, Seg } from './ui.tsx'
 import { Editor, Settings, Finder, type FormModel, type Pref } from './Dialogs.tsx'
 import { Calendar } from './Calendar.tsx'
+import { Together } from './Together.tsx'
 import { AccountForm } from './AccountForm.tsx'
 import { WaitingForConfig, WaitingForEmail } from './connection.ts'
 const emailPending = 'Đăng nhập bằng email đang tạm ngừng. Hãy thử lại sau.'
 const waiting = 'Trang web đã sẵn sàng. Hai bạn có thể đăng nhập sau khi kết nối Supabase.'
 import '@fontsource-variable/inter'
 import './style.css'
+import './together.css'
 type View = 'settings' | 'add' | 'free' | 'demo' | 'status' | 'dates' | null
 type Notice = { msg: string; undo?: { lane: Lane; book: Book } }
 function useMobile() {
@@ -409,7 +411,10 @@ function App() {
         <div className="wrap top">
           <Brand />
           <div className="profiles">{statusRow}</div>
-          <div className="tools">
+          <div className={'tools' + (provider.pair ? ' paired' : '')}>
+            {provider.pair && me !== 'demo' && (
+              <Together key={provider.pair.scope} s={s} api={provider.pair} me={me} day={clock.day} />
+            )}
             {demo ? (
               <button className="demo" onClick={() => open('demo')}>
                 <Info size={15} />

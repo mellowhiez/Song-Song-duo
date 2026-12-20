@@ -13,6 +13,7 @@ import {
 export type Mode = 'demo' | 'supabase' | 'firebase'
 export type Viewer = Person | 'demo'
 export type Provider = {
+  pair?: import('./together.ts').TogetherAPI
   login: (input?: Credentials) => Promise<void>
   checkInvitationService?: () => Promise<void>
   logout: () => Promise<void>

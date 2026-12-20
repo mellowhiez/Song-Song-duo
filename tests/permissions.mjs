@@ -1,3 +1,4 @@
+import { checkTogether } from './together.mjs'
 import { PGlite } from '@electric-sql/pglite'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -105,6 +106,7 @@ for (const [id, slot] of [
   await assert.rejects(() => db.query('delete from public.duo_books'))
   console.log('PASS role', slot, 'can modify', update.rows)
 }
+await checkTogether(db, a, b, c)
 for (const change of [
   'update auth.users set email_confirmed_at=null',
   "update auth.users set email='other',email_confirmed_at=now()",
