@@ -1844,3 +1844,142 @@ input::-webkit-calendar-picker-indicator {
     padding-right: 8px;
   }
 }
+
+.duo-access {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-block: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-bottom));
+  grid-template-columns: minmax(0, 1fr);
+}
+.duo-access section {
+  width: min(444px, calc(100% - 28px));
+  padding: 30px 32px 25px;
+  gap: 20px;
+  box-shadow:
+    0 20px 80px #24386710,
+    0 2px 6px #24386705;
+}
+.duo-access .brand {
+  align-self: flex-start;
+  font-size: 1.32rem;
+  gap: 5px;
+}
+.duo-access .accountTitle {
+  text-align: left;
+  width: 100%;
+}
+.duo-access h1 {
+  font-size: clamp(1.63rem, 5vw, 1.9rem);
+  letter-spacing: -0.05em;
+}
+.duo-access p {
+  font-size: 0.91rem;
+  line-height: 1.48;
+  letter-spacing: -0.014em;
+  margin-top: 6px;
+  text-wrap: pretty;
+}
+.duo-access .seg {
+  width: 100%;
+}
+.duo-access .seg button {
+  height: 38px;
+}
+.duo-access form {
+  display: grid;
+  gap: 14px;
+  text-align: left;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+.duo-access label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  display: grid;
+  gap: 6px;
+  letter-spacing: -0.012em;
+}
+.duo-access input {
+  display: block;
+  border: 1px solid var(--hair);
+  border-radius: 13px;
+  padding: 0 13px;
+  height: 48px;
+  background: var(--bg);
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: 420;
+  width: 100%;
+  min-width: 0;
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s,
+    background-color 0.2s;
+}
+.duo-access input::placeholder {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.93rem;
+}
+.duo-access input:focus {
+  background: var(--surface);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--tint);
+  outline: none;
+}
+.secretEntry {
+  position: relative;
+  display: block;
+}
+.secretEntry input {
+  padding-right: 48px;
+}
+.secretEntry button {
+  position: absolute;
+  inset: 2px 3px 2px auto;
+  width: 44px;
+  border-radius: 11px;
+  color: var(--muted);
+}
+.duo-access .primary {
+  margin-top: 5px;
+  font-size: 0.96rem;
+}
+.duo-access small {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.76rem;
+  font-weight: 450;
+  letter-spacing: -0.016em;
+}
+.duo-access .accountWarning {
+  color: var(--red);
+  font-size: 0.86rem;
+  margin: 0;
+}
+@media (max-width: 500px), (max-height: 800px) {
+  .duo-access section {
+    padding: 21px 20px;
+    gap: 15px;
+    border-radius: 24px;
+  }
+  .duo-access form {
+    gap: 12px;
+  }
+  .duo-access .brand {
+    font-size: 1.19rem;
+  }
+  .duo-access label {
+    gap: 5px;
+  }
+  .duo-access input {
+    height: 46px;
+  }
+  .duo-access p {
+    font-size: 0.87rem;
+  }
+  .duo-access small {
+    font-size: 0.74rem;
+  }
+}

@@ -1,3 +1,4 @@
+import type { Credentials } from './account.ts'
 import {
   type State,
   type Book,
@@ -12,7 +13,8 @@ import {
 export type Mode = 'demo' | 'supabase' | 'firebase'
 export type Viewer = Person | 'demo'
 export type Provider = {
-  login: () => Promise<void>
+  login: (input?: Credentials) => Promise<void>
+  checkInvitationService?: () => Promise<void>
   logout: () => Promise<void>
   watch: (
     next: (data: State | null, viewer: Viewer) => void,

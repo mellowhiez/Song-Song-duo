@@ -1,3 +1,4 @@
+import { accountAccess } from './account.ts'
 import { createClient } from '@supabase/supabase-js'
 import { empty, type Lane } from './engine.ts'
 import { type Provider, authFail, check, stale } from './provider.ts'
@@ -11,19 +12,10 @@ export async function make(): Promise<Provider> {
           publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
         }
   const db = createClient(url, publishableKey, {
-    auth: { flowType: 'pkce', storageKey: 'song-song:' + location.pathname },
+    auth: { detectSessionInUrl: false, storageKey: 'song-song:' + location.pathname },
   })
   return {
-    async login() {
-      const { error } = await db.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: location.origin + location.pathname,
-          queryParams: { prompt: 'select_account' },
-        },
-      })
-      if (error) throw error
-    },
+    ...accountAccess(url, publishableKey, (credentials) => db.auth.signInWithPassword(credentials)),
     async logout() {
       await db.auth.signOut({ scope: 'local' })
       location.replace(location.pathname)
@@ -72,9 +64,7 @@ export async function make(): Promise<Provider> {
             void db.removeChannel(channel)
             channel = null
           }
-          if (new URLSearchParams(location.search).has('error') || location.hash.includes('error='))
-            onError(authFail)
-          else next(null, 'a')
+          next(null, 'a')
           return
         }
         if (uid === session.user.id) {

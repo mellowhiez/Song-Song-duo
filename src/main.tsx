@@ -47,9 +47,9 @@ import {
 import { Brand, Avatar, Dialog, Dot, Seg } from './ui.tsx'
 import { Editor, Settings, Finder, type FormModel, type Pref } from './Dialogs.tsx'
 import { Calendar } from './Calendar.tsx'
-import { WaitingForConfig, WaitingForGoogle } from './connection.ts'
-const googlePending =
-  'Đã kết nối Supabase. Chủ lịch cần bật đăng nhập bằng Google để hai bạn bắt đầu dùng lịch.'
+import { AccountForm } from './AccountForm.tsx'
+import { WaitingForConfig, WaitingForEmail } from './connection.ts'
+const emailPending = 'Đăng nhập bằng email đang tạm ngừng. Hãy thử lại sau.'
 const waiting = 'Trang web đã sẵn sàng. Hai bạn có thể đăng nhập sau khi kết nối Supabase.'
 import '@fontsource-variable/inter'
 import './style.css'
@@ -80,6 +80,7 @@ function Login({
   bad: (s: string) => void
   ready: boolean
 }) {
+  if (mode === 'supabase' && provider && ready && !error) return <AccountForm provider={provider} />
   return (
     <div className="login">
       <section>
@@ -88,8 +89,8 @@ function Login({
           <CalendarHeart size={46} />
         </div>
         <h1>
-          {error === googlePending
-            ? 'Chờ bật đăng nhập'
+          {error === emailPending
+            ? 'Chưa thể đăng nhập'
             : error === waiting
               ? 'Đang chờ kết nối'
               : error
@@ -105,9 +106,9 @@ function Login({
             }
           >
             <RefreshCw size={17} />
-            {error === googlePending ? 'Kiểm tra lại' : 'Thử lại'}
+            {error === emailPending ? 'Kiểm tra lại' : 'Thử lại'}
           </button>
-        ) : ready && provider ? (
+        ) : mode === 'firebase' && ready && provider ? (
           <button className="primary" onClick={() => provider.login().catch(() => bad(authFail))}>
             <LockKeyhole size={17} />
             Đăng nhập bằng Google
@@ -191,8 +192,8 @@ function App() {
       .catch((e) => {
         if (live)
           fail(
-            e instanceof WaitingForGoogle
-              ? googlePending
+            e instanceof WaitingForEmail
+              ? emailPending
               : e instanceof WaitingForConfig
                 ? waiting
                 : 'Kiểm tra cấu hình đăng nhập và kết nối mạng.',

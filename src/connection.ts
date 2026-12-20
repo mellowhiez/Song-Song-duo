@@ -1,5 +1,5 @@
 export class WaitingForConfig extends Error {}
-export class WaitingForGoogle extends Error {}
+export class WaitingForEmail extends Error {}
 
 export function publicConfig(data: unknown) {
   if (!data || typeof data !== 'object') throw new WaitingForConfig()
@@ -22,7 +22,7 @@ export async function pagesConfig() {
   })
   if (!response.ok) throw new WaitingForConfig()
   const config = publicConfig(await response.json())
-  // Never start a redirect to an unconfigured OAuth provider.
+  // Check the configured provider without transmitting credentials.
   const status = await fetch(new URL('/auth/v1/settings', config.url), {
     headers: { apikey: config.publishableKey },
     credentials: 'omit',
@@ -32,6 +32,6 @@ export async function pagesConfig() {
   })
   if (!status.ok) throw new Error('Supabase Auth unavailable')
   const settings = await status.json()
-  if (settings?.external?.google !== true) throw new WaitingForGoogle()
+  if (settings?.external?.email !== true) throw new WaitingForEmail()
   return config
 }
