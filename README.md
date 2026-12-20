@@ -43,7 +43,9 @@ Khi tạo tài khoản, cơ sở dữ liệu xóa giá trị băm của mã và 
 ## Sử dụng
 
 - Mỗi lần bấm mũi tên sẽ chuyển một ngày. Qua Chủ nhật, lịch tự mở Thứ hai của tuần tiếp theo. Bấm nút giữa hai mũi tên để quay về hôm nay. Trên máy tính, vòng tròn đặc đánh dấu ngày đang xem. Viền tròn đánh dấu ngày hôm nay nếu đang chọn ngày khác trong cùng tuần.
-- **Thêm lịch** hoặc chọn khung trống. Chạm nút biểu tượng ngay cạnh **Tên hoạt động** để mở danh sách, chẳng hạn chọn hình giường cho **Ngủ**. Có thể đặt tên riêng cho buổi đó. Chọn giờ bắt đầu và kết thúc. Chọn 00:00 ở giờ kết thúc nếu muốn đến hết ngày. Chia ca qua đêm thành hai khối.
+- **Thêm lịch** hoặc chọn khung trống. Chạm nút biểu tượng ngay cạnh **Tên hoạt động** để mở danh sách, chẳng hạn chọn hình giường cho **Ngủ**. Có thể đặt tên riêng cho buổi đó. Chọn giờ bắt đầu và kết thúc. Chọn 00:00 ở giờ kết thúc nếu muốn đến hết ngày.
+- **Qua nửa đêm** · Nhập 23:00 đến 07:00 một lần. Khi giờ kết thúc sớm hơn giờ bắt đầu, Song song tự tính sang ngày hôm sau. Hai phần trên lịch thuộc cùng một buổi. Mở phần nào cũng sửa hoặc xóa được cả buổi. Ký hiệu **+1** chỉ ngày hôm sau.
+- **Lặp ca đêm** · Bật **Lặp hằng tuần**, chọn các tối bắt đầu hoặc nhấn **Mỗi ngày**. Ví dụ, chọn T2 – T6 thì buổi tối thứ Sáu vẫn kéo dài đến sáng thứ Bảy. Giới hạn ngày áp dụng cho ngày bắt đầu của buổi cuối. Khi chọn **Chỉ lần này**, cả phần tối và phần sáng của lần đó cùng thay đổi.
 - **Lặp hằng tuần** cho phép chọn T2 đến T6, T2/T4/T6, cuối tuần hay tổ hợp bất kỳ. Ngày bắt đầu là mốc sớm nhất. Chỉ các thứ đã chọn mới có buổi.
 - Khi sửa hay xóa một lịch lặp, chọn **Chỉ lần này**, **Từ lần này trở đi** hoặc **Cả chuỗi**. Buổi sửa riêng được tách khỏi chuỗi. Lịch đã qua vẫn giữ nguyên khi đổi từ lần này trở đi.
 - Bấm hoặc kéo khối giờ trên máy tính. Trên điện thoại, chạm để sửa, nhấn giữ rồi kéo để di chuyển, vuốt ngang để đổi ngày. Kéo mép dưới để thay giờ kết thúc. Xem lại rồi bấm lưu. Nút hoàn tác xuất hiện ngay sau khi lưu.

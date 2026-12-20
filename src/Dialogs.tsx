@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import {
   CalendarHeart,
+  MoonStar,
   Check,
   ChevronDown,
   Copy,
@@ -34,6 +35,9 @@ import {
   validate,
   fmt,
   toMins,
+  clockEnd,
+  durationText,
+  rangeText,
   edit,
   conflicts,
   free,
@@ -180,7 +184,7 @@ export function Editor({
           {v.title}
         </h2>
         <p>
-          {weekdays[wd(v.date)]}, {pretty(v.date)} · {fmt(v.start)} – {fmt(v.end)}
+          {weekdays[wd(v.date)]}, {pretty(v.date)} · {rangeText(v)}
         </p>
         {recurring && <p>Lặp hằng tuần vào {hit.e.days.map((x) => short[x]).join(', ')}</p>}
         {v.note && <p className="longText">{v.note}</p>}
@@ -208,12 +212,13 @@ export function Editor({
         }
       >
         <p>
-          Xóa “{hit?.e.title}” lúc {fmt(hit!.e.start)} ngày {pretty(hit!.day)}?
+          Xóa “{hit?.e.title}” ngày {pretty(hit!.day)} từ {rangeText(hit!.e)}?
         </p>
         {recurring && <ScopeRow value={scope} change={change} />}
         {error && <p className="error">{error}</p>}
       </Dialog>
     )
+  const overnight = v.end > 1440 && Number.isFinite(v.start)
   const mayRepeat = !recurring || scope !== 'one'
   const btn = busy ? 'Đang lưu…' : warning ? 'Vẫn lưu' : hit ? 'Lưu thay đổi' : 'Lưu lịch'
   return (
@@ -343,7 +348,7 @@ export function Editor({
               value={Number.isFinite(v.start) ? fmt(v.start) : ''}
               onChange={(e) => {
                 const st = toMins(e.target.value)
-                patch({ start: st, ...(st >= v.end ? { end: Math.min(1440, st + 60) } : {}) })
+                patch({ start: st, end: clockEnd(st, v.end) })
               }}
             />
             –
@@ -353,11 +358,28 @@ export function Editor({
               value={Number.isFinite(v.end) ? fmt(v.end % 1440) : ''}
               onChange={(e) => {
                 const m = toMins(e.target.value)
-                patch({ end: m === 0 ? 1440 : m })
+                patch({ end: clockEnd(v.start, m) })
               }}
             />
           </span>
         </div>
+        {overnight && (
+          <div className="nightSummary" role="status">
+            <span className="nightBadge">
+              <MoonStar size={18} />
+            </span>
+            <div>
+              <strong>
+                Đến {fmt(v.end - 1440)}{' '}
+                {repeat ? 'hôm sau' : v.date ? 'ngày ' + pretty(shift(v.date, 1)) : 'hôm sau'}
+              </strong>
+              <small>
+                {durationText(v.end - v.start)} ·{' '}
+                {repeat ? 'Chọn các ngày bắt đầu bên dưới.' : 'Tự động nối qua nửa đêm.'}
+              </small>
+            </div>
+          </div>
+        )}
         {v.end === 1440 && <p className="hint">Kết thúc lúc nửa đêm.</p>}
       </div>
       {mayRepeat && (
@@ -399,14 +421,19 @@ export function Editor({
                   [0, 1, 2, 3, 4],
                   [0, 2, 4],
                   [5, 6],
+                  [0, 1, 2, 3, 4, 5, 6],
                 ].map((p, i) => (
-                  <button key={i} onClick={() => patch({ days: p })}>
-                    {['T2 – T6', 'T2, T4, T6', 'Cuối tuần'][i]}
+                  <button
+                    key={i}
+                    className={p.join() === v.days.join() ? 'picked' : ''}
+                    onClick={() => patch({ days: p })}
+                  >
+                    {['T2 – T6', 'T2, T4, T6', 'Cuối tuần', 'Mỗi ngày'][i]}
                   </button>
                 ))}
               </div>
               <div className="line">
-                <span>Kết thúc</span>
+                <span>{overnight ? 'Lần bắt đầu cuối' : 'Kết thúc'}</span>
                 {v.until ? (
                   <span>
                     <input

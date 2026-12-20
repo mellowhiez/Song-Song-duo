@@ -42,6 +42,7 @@ import {
   shift,
   rangeLabel,
   dayLabel,
+  endText,
   vnNow,
   hits,
 } from './engine.ts'
@@ -74,8 +75,8 @@ function useMobile() {
   return mobile
 }
 function status(s: State, l: Person, clock: ReturnType<typeof vnNow>) {
-  const h = hits(s, clock.day, l).find((h) => h.e.start <= clock.minutes && clock.minutes < h.e.end)
-  return h ? h.e.title + ' đến ' + fmt(h.e.end) : 'Đang rảnh'
+  const h = hits(s, clock.day, l).find((h) => h.start <= clock.minutes && clock.minutes < h.end)
+  return h ? h.e.title + ' đến ' + endText(h.morning ? h.end : h.e.end) : 'Đang rảnh'
 }
 function Login({
   provider,
@@ -157,6 +158,7 @@ function App() {
     [saving, pending] = useState(false)
   const [templates, templatesSet] = useState<Pref[]>([])
   const [direction, dir] = useState(1)
+  const [reveal, showTime] = useState<{ day: string; minute: number }>()
   const [reset, resetScroll] = useState(0)
   const [rerender, force] = useState(0)
   const [target, route] = useState(() => notificationKind(location.hash))
@@ -371,7 +373,13 @@ function App() {
               latest.days.includes(wd(d)),
             ) ?? latest.date)
           : latest.date
-        if (!form.hit || !latest.days.length) focusDay(firstDate)
+        if (!form.hit || !latest.days.length) {
+          const keepMorning =
+            form.hit && form.hit.day === latest.date && latest.end > 1440 && date === shift(latest.date, 1)
+          const target = keepMorning ? date : firstDate
+          focusDay(target)
+          if (latest.end > 1440) showTime({ day: target, minute: keepMorning ? 0 : latest.start })
+        }
       }
       open(null)
       edit(undefined)
@@ -422,6 +430,7 @@ function App() {
         aria-describedby="selected-day"
         onClick={() => {
           focusDay(clock.day)
+          showTime(undefined)
           resetScroll((n) => n + 1)
         }}
       >
@@ -569,6 +578,7 @@ function App() {
           view={view}
           now={clock}
           direction={direction}
+          reveal={reveal}
           can={can}
           open={inspect}
           create={add}
@@ -681,7 +691,7 @@ function App() {
           }
         >
           {people.map((k) => {
-            const next = hits(s, clock.day, k).find((h) => h.e.start > clock.minutes)
+            const next = hits(s, clock.day, k).find((h) => h.start > clock.minutes)
             return (
               <div key={k} className="status">
                 <div className="row">
@@ -691,7 +701,7 @@ function App() {
                 <h3>{status(s, k, clock)}</h3>
                 <p className="muted small">
                   {next
-                    ? 'Tiếp theo · ' + fmt(next.e.start) + ' · ' + next.e.title
+                    ? 'Tiếp theo · ' + fmt(next.start) + ' · ' + next.e.title
                     : 'Không có lịch tiếp theo hôm nay.'}
                 </p>
               </div>

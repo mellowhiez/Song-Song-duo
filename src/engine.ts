@@ -21,6 +21,7 @@ export type Entry = {
   kind: number
   date: string
   start: number
+  // Minutes from midnight on the start date. 23:00–07:00 stores 1380–1860.
   end: number
   days: number[]
   until: string
@@ -29,6 +30,8 @@ export type Entry = {
 export type Book = { rev: number; entries: Entry[]; name: string; color: number; avatar: number }
 export type State = Record<Lane, Book>
 export type Hit = { e: Entry; day: string; lane: Lane }
+// day always identifies the original occurrence, including on its second morning.
+export type Segment = Hit & { start: number; end: number; morning: boolean }
 export type Scope = 'one' | 'future' | 'all'
 export type TimeSlot = { day: string; start: number; end: number }
 export const lanes: Lane[] = ['a', 'b', 'both']
@@ -121,27 +124,57 @@ export function happens(e: Entry, d: string) {
     ? e.date === d
     : d >= e.date && (!e.until || d <= e.until) && e.days.includes(wd(d)) && !e.skip.includes(d)
 }
-export function hits(s: State, d: string, view: Lane = 'both'): Hit[] {
-  return lanes
-    .flatMap((lane) =>
-      view === 'both' || view === lane || lane === 'both'
-        ? s[lane].entries.filter((e) => happens(e, d)).map((e) => ({ e, lane, day: d }))
-        : [],
-    )
-    .sort((a, b) => a.e.start - b.e.start || b.e.end - a.e.end)
+// A clock time earlier than the start belongs to the next morning.
+// Midnight keeps its original representation, including a full day 00:00–00:00.
+export function clockEnd(start: number, end: number) {
+  const clock = end % 1440
+  return clock === 0 ? 1440 : clock < start ? 1440 + clock : clock
+}
+export function durationText(minutes: number) {
+  const hours = Math.floor(minutes / 60),
+    rest = minutes % 60
+  return [hours ? hours + ' giờ' : '', rest ? rest + ' phút' : ''].filter(Boolean).join(' ')
+}
+export const endText = (end: number) => fmt(end % 1440) + (end > 1440 ? ' hôm sau' : '')
+export const rangeText = (e: Pick<Entry, 'start' | 'end'>) => fmt(e.start) + ' – ' + endText(e.end)
+export function visiblePart(slot: TimeSlot, day: string) {
+  if (day === slot.day) return { start: slot.start, end: Math.min(slot.end, 1440), morning: false }
+  if (slot.end > 1440 && day === shift(slot.day, 1)) return { start: 0, end: slot.end - 1440, morning: true }
+}
+export function hits(s: State, d: string, view: Lane = 'both'): Segment[] {
+  const result: Segment[] = []
+  const previous = shift(d, -1)
+  for (const lane of lanes) {
+    if (view !== 'both' && lane !== 'both' && lane !== view) continue
+    for (const e of s[lane].entries) {
+      if (e.end > 1440 && happens(e, previous))
+        result.push({ e, day: previous, lane, start: 0, end: e.end - 1440, morning: true })
+      if (happens(e, d))
+        result.push({ e, day: d, lane, start: e.start, end: Math.min(e.end, 1440), morning: false })
+    }
+  }
+  return result.sort((a, b) => a.start - b.start || b.end - a.end)
 }
 export function free(s: State, dates: string[], from = 480, to = 1320, duration = 60): TimeSlot[] {
   const result: TimeSlot[] = []
   for (const day of dates) {
     let pos = from
-    for (const { e } of hits(s, day)) {
-      if (e.start >= to) break
-      if (e.start - pos >= duration) result.push({ day, start: pos, end: e.start })
-      pos = Math.max(pos, e.end)
+    for (const { start, end } of hits(s, day)) {
+      if (start >= to) break
+      if (start - pos >= duration) result.push({ day, start: pos, end: start })
+      pos = Math.max(pos, end)
     }
     if (to - pos >= duration) result.push({ day, start: pos, end: to })
   }
   return result
+}
+
+// Moving either visible part shifts the full occurrence, keeping its duration.
+export function moveOccurrence(hit: Segment, targetDay: string, delta: number): TimeSlot {
+  const offset = hit.e.start + delta
+  const start = ((offset % 1440) + 1440) % 1440
+  const day = shift(targetDay, Math.floor(offset / 1440) - (hit.morning ? 1 : 0))
+  return { day, start, end: start + (hit.e.end - hit.e.start) }
 }
 export function edit(
   list: Entry[],
@@ -190,8 +223,35 @@ export function copyLast(items: Entry[], from: string) {
   }
   return copy
 }
-// Two repeating schedules can collide only on a common weekday, excluding skipped dates.
+// Project recurrence bounds and exceptions onto the same day as each piece.
+// The extra piece is used only for comparison, never persisted.
+function comparisonParts(e: Entry): Entry[] {
+  if (e.end <= 1440) return [e]
+  return [
+    { ...e, end: 1440 },
+    {
+      ...e,
+      start: 0,
+      end: e.end - 1440,
+      date: shift(e.date, 1),
+      days: e.days.map((d) => (d + 1) % 7),
+      until: e.until ? shift(e.until, 1) : '',
+      skip: e.skip.map((day) => shift(day, 1)),
+    },
+  ]
+}
 export function overlap(a: Entry, b: Entry): string | undefined {
+  if (a.end <= 1440 && b.end <= 1440) return sameDayOverlap(a, b)
+  let first: string | undefined
+  const pieces = comparisonParts(b)
+  for (const x of comparisonParts(a))
+    for (const y of pieces) {
+      const conflict = sameDayOverlap(x, y)
+      if (conflict && (!first || conflict < first)) first = conflict
+    }
+  return first
+}
+function sameDayOverlap(a: Entry, b: Entry): string | undefined {
   if (a.start >= b.end || a.end <= b.start) return
   if (!a.days.length) return happens(b, a.date) ? a.date : undefined
   if (!b.days.length) return happens(a, b.date) ? b.date : undefined
@@ -227,10 +287,11 @@ export function validate(e: Entry) {
     !Number.isInteger(e.start) ||
     !Number.isInteger(e.end) ||
     e.start < 0 ||
-    e.end > 1440 ||
+    e.start >= 1440 ||
+    e.end - e.start > 1440 ||
     e.end <= e.start
   )
-    return 'Giờ kết thúc phải sau giờ bắt đầu trong ngày.'
+    return 'Chọn hai giờ khác nhau cho một buổi tối đa 24 giờ.'
   if (
     e.days.length &&
     e.until &&

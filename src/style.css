@@ -502,8 +502,9 @@ h1 {
 .col.chosen {
   background-color: var(--today);
 }
-.heading, .col {
-  transition: background-color .24s ease;
+.heading,
+.col {
+  transition: background-color 0.24s ease;
 }
 .heading.today:not(.chosen) .weekday b {
   color: var(--todayText);
@@ -669,10 +670,16 @@ h1 {
   margin-right: 6px;
 }
 @container (max-width: 98px) {
-  .event b .inlineActivity {margin-right: 3px; width: 13px; height: 13px;}
+  .event b .inlineActivity {
+    margin-right: 3px;
+    width: 13px;
+    height: 13px;
+  }
 }
 @container (max-width: 60px) {
-  .event b .inlineActivity {display:none}
+  .event b .inlineActivity {
+    display: none;
+  }
 }
 .event .eventTime {
   display: block;
@@ -681,6 +688,101 @@ h1 {
   font-weight: 465;
   line-height: 1.35;
   white-space: nowrap;
+}
+.nightSummary {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 15px;
+  background: linear-gradient(112deg, var(--tint), color-mix(in srgb, #b1a3ff 12%, var(--surface)));
+  animation: nightIn 0.26s cubic-bezier(0.22, 0.76, 0.26, 1);
+}
+@keyframes nightIn {
+  from {
+    transform: translateY(-4px);
+    opacity: 0;
+  }
+}
+.nightBadge {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--accent);
+  background: var(--surface);
+  border-radius: 12px;
+}
+.nightSummary strong {
+  font-size: 0.91rem;
+  font-weight: 660;
+  letter-spacing: -0.02em;
+}
+.nightSummary small {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-top: 2px;
+}
+.nightNote {
+  font-size: 0.78rem;
+  line-height: 1.35;
+  letter-spacing: -0.025em;
+  white-space: normal;
+}
+.dawnFoot {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: auto;
+  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  font-size: 0.78rem;
+  padding: 7px 0 10px;
+}
+.dawnFoot strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.dawnFoot > span {
+  margin-left: auto;
+}
+@container (max-width: 114px) {
+  .dawnFoot {
+    display: grid;
+    gap: 3px;
+    line-height: 1.3;
+  }
+  .dawnFoot svg {
+    display: none;
+  }
+  .dawnFoot > span {
+    margin-left: 0;
+  }
+}
+.nightNote small {
+  display: block;
+  opacity: 0.85;
+  font-size: 0.73rem;
+  margin-top: 5px;
+}
+.nightNote em {
+  font-style: normal;
+  font-size: 0.67rem;
+  font-weight: 700;
+  background: var(--surface);
+  padding: 1px 4px;
+  border-radius: 6px;
+}
+@container (max-width:127px) {
+  .event:not(.tall) .nightNote {
+    font-size: 0.71rem;
+  }
+  .event.tiny .nightNote {
+    display: none;
+  }
 }
 .eventTime i {
   font-style: normal;
