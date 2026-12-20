@@ -8,6 +8,9 @@ create table if not exists duo_private.members(
  email text unique not null check (email=lower(trim(email)) and email like '%@gmail.com')
 );
 revoke all on duo_private.members from public, anon, authenticated;
+alter table duo_private.members enable row level security;
+drop policy if exists read_for_invite_check on duo_private.members;
+create policy read_for_invite_check on duo_private.members for select to supabase_auth_admin using (true);
 create table if not exists public.duo_books(
  slot text primary key check (slot in ('a','b','both')),
  rev integer not null default 0 check(rev>=0),
@@ -30,17 +33,26 @@ insert into public.duo_books(slot,payload) values
  on conflict (slot) do nothing;
 
 -- Verify the session via a live Google identity. The profile in user_metadata is not used.
-create or replace function public.my_calendar_slot() returns text
+create or replace function duo_private.verified_slot() returns text
 language sql stable security definer set search_path = '' as $$
  select m.slot from duo_private.members as m
  join auth.users as u on lower(u.email)=m.email
  join auth.identities as i on i.user_id=u.id and i.provider='google'
- where u.id=auth.uid() and u.email_confirmed_at is not null
+ where u.id=(select auth.uid()) and u.email_confirmed_at is not null
    and u.deleted_at is null
    and lower(i.identity_data->>'email')=m.email
    and i.identity_data->>'email_verified'='true'
    and (auth.jwt()->'app_metadata'->>'provider')='google'
  limit 1
+$$;
+revoke all on function duo_private.verified_slot() from public, anon, authenticated;
+grant usage on schema duo_private to authenticated;
+grant execute on function duo_private.verified_slot() to authenticated;
+
+-- Only return the caller's calendar slot. The private lookup is outside the Data API.
+create or replace function public.my_calendar_slot() returns text
+language sql stable security invoker set search_path = '' as $$
+ select duo_private.verified_slot()
 $$;
 revoke all on function public.my_calendar_slot() from public, anon;
 grant execute on function public.my_calendar_slot() to authenticated;
@@ -63,6 +75,7 @@ begin
  end if;
  return new;
 end $$;
+revoke all on function duo_private.ensure_revision() from public, anon, authenticated;
 drop trigger if exists check_duo_rev on public.duo_books;
 create trigger check_duo_rev before update on public.duo_books
  for each row execute function duo_private.ensure_revision();
@@ -79,7 +92,7 @@ end;
 $$;
 revoke all on function public.invited_only(jsonb) from public, anon, authenticated;
 grant usage on schema public, duo_private to supabase_auth_admin;
-grant select on duo_private.members to supabase_auth_admin;
+grant select(email) on duo_private.members to supabase_auth_admin;
 grant execute on function public.invited_only(jsonb) to supabase_auth_admin;
 do $$
 begin

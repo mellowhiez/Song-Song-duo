@@ -47,7 +47,9 @@ import {
 import { Brand, Avatar, Dialog, Dot, Seg } from './ui.tsx'
 import { Editor, Settings, Finder, type FormModel, type Pref } from './Dialogs.tsx'
 import { Calendar } from './Calendar.tsx'
-import { WaitingForConfig } from './connection.ts'
+import { WaitingForConfig, WaitingForGoogle } from './connection.ts'
+const googlePending =
+  'Đã kết nối Supabase. Chủ lịch cần bật đăng nhập bằng Google để hai bạn bắt đầu dùng lịch.'
 const waiting = 'Trang web đã sẵn sàng. Hai bạn có thể đăng nhập sau khi kết nối Supabase.'
 import '@fontsource-variable/inter'
 import './style.css'
@@ -85,7 +87,15 @@ function Login({
         <div className="loginVisual">
           <CalendarHeart size={46} />
         </div>
-        <h1>{error === waiting ? 'Đang chờ kết nối' : error ? 'Chưa thể mở lịch' : 'Lịch tuần'}</h1>
+        <h1>
+          {error === googlePending
+            ? 'Chờ bật đăng nhập'
+            : error === waiting
+              ? 'Đang chờ kết nối'
+              : error
+                ? 'Chưa thể mở lịch'
+                : 'Lịch tuần'}
+        </h1>
         <p>{error || (ready ? 'Đăng nhập để xem lịch của bạn.' : 'Đang mở lịch…')}</p>
         {error ? (
           <button
@@ -95,7 +105,7 @@ function Login({
             }
           >
             <RefreshCw size={17} />
-            Thử lại
+            {error === googlePending ? 'Kiểm tra lại' : 'Thử lại'}
           </button>
         ) : ready && provider ? (
           <button className="primary" onClick={() => provider.login().catch(() => bad(authFail))}>
@@ -180,7 +190,13 @@ function App() {
       })
       .catch((e) => {
         if (live)
-          fail(e instanceof WaitingForConfig ? waiting : 'Kiểm tra cấu hình đăng nhập và kết nối mạng.')
+          fail(
+            e instanceof WaitingForGoogle
+              ? googlePending
+              : e instanceof WaitingForConfig
+                ? waiting
+                : 'Kiểm tra cấu hình đăng nhập và kết nối mạng.',
+          )
       })
     const refresh = () => {
       const now = vnNow()

@@ -20,6 +20,9 @@ await db.exec(ddl)
 await db.exec("insert into duo_private.members values ('a','alpha@gmail.com'), ('b','beta@gmail.com');")
 await db.exec('set role anon')
 await assert.rejects(() => db.query('select * from public.duo_books'))
+await assert.rejects(() => db.query('select public.my_calendar_slot()'))
+await assert.rejects(() => db.query('select duo_private.verified_slot()'))
+await assert.rejects(() => db.query('select email from duo_private.members'))
 await db.exec('reset role;set role supabase_auth_admin')
 for (const email of ['alpha', 'beta', 'gamma']) {
   const hook = (
@@ -49,4 +52,10 @@ for (const [id, slot] of [
   await assert.rejects(() => db.query('delete from public.duo_books'))
   console.log('PASS', id, 'can modify', update.rows)
 }
+await db.exec(
+  "reset role; delete from duo_private.members where slot='a'; set role authenticated; set mock.uid='one';",
+)
+assert.equal((await db.query('select public.my_calendar_slot() as slot')).rows[0].slot, null)
+assert.equal((await db.query('select slot from public.duo_books')).rows.length, 0)
+console.log('PASS removed invitation cannot access calendar')
 await db.close()
