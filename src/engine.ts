@@ -10,6 +10,7 @@ export const types = [
   'Giải trí',
   'Di chuyển',
   'Việc riêng',
+  'Ngủ',
 ]
 export type Person = 'a' | 'b'
 export type Lane = Person | 'both'
@@ -46,6 +47,12 @@ export const wd = (day: string) => (new Date(day + 'T00:00:00Z').getUTCDay() + 6
 export const monday = (day: string) => shift(day, -wd(day))
 export const week = (day: string) => short.map((_, i) => shift(monday(day), i))
 export const pretty = (d: string) => d.slice(-2) + '/' + d.slice(5, 7)
+export function dayLabel(date: string, today: string) {
+  if (date === today) return 'Hôm nay'
+  if (date === shift(today, 1)) return 'Ngày mai'
+  if (date === shift(today, -1)) return 'Hôm qua'
+  return pretty(date)
+}
 export function rangeLabel(from: string, to: string) {
   const span = from.slice(0, 4) !== to.slice(0, 4)
   if (span) return pretty(from) + '/' + from.slice(0, 4) + ' – ' + pretty(to) + '/' + to.slice(0, 4)

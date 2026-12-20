@@ -7,6 +7,7 @@ import {
   Dumbbell,
   BookOpen,
   Utensils,
+  BedDouble,
   Heart,
   Clapperboard,
   Car,
@@ -29,6 +30,7 @@ export const icons = [
   Clapperboard,
   Car,
   CalendarDays,
+  BedDouble,
 ]
 export const faces = [Cat, Dog, Rabbit, Bird, Flower2, Smile]
 export function Avatar({ book }: { book: Book }) {

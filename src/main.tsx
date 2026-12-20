@@ -41,6 +41,7 @@ import {
   pretty,
   shift,
   rangeLabel,
+  dayLabel,
   vnNow,
   hits,
 } from './engine.ts'
@@ -50,12 +51,14 @@ import { Calendar } from './Calendar.tsx'
 import { Together } from './Together.tsx'
 import { NotificationSettings } from './NotificationSettings.tsx'
 import { notificationKind } from './notifications.ts'
+import { Welcome } from './Welcome.tsx'
 import { AccountForm } from './AccountForm.tsx'
 import { WaitingForConfig, WaitingForEmail } from './connection.ts'
 const emailPending = 'Đăng nhập bằng email đang tạm ngừng. Hãy thử lại sau.'
 const waiting = 'Trang web đã sẵn sàng. Hai bạn có thể đăng nhập sau khi kết nối Supabase.'
 import '@fontsource-variable/inter'
 import './style.css'
+import './day.css'
 import './together.css'
 import './notifications.css'
 type View = 'notifications' | 'settings' | 'add' | 'free' | 'demo' | 'status' | 'dates' | null
@@ -145,6 +148,7 @@ function App() {
     [paused, pause] = useState(false),
     [online, network] = useState(navigator.onLine),
     [ready, ok] = useState(false)
+  const [opening, setOpening] = useState(false)
   const [view, filter] = useState<Lane>('both'),
     [modal, open] = useState<View>(null),
     [form, edit] = useState<FormModel>()
@@ -201,6 +205,9 @@ function App() {
           (s, person) => {
             if (!live) return
             if (!s) {
+              // A new authenticated session provides a pair before its books arrive.
+              // Anonymous sessions and background updates must not play the intro.
+              setOpening(!!p.pair)
               set(null)
               open(null)
               notify(undefined)
@@ -218,6 +225,7 @@ function App() {
             fail('')
           },
           (e) => {
+            setOpening(false)
             set(null)
             open(null)
             edit(undefined)
@@ -287,6 +295,15 @@ function App() {
       return () => clearTimeout(id)
     }
   }, [alert])
+  if (!error && opening)
+    return <Welcome ready={!!data} finish={setOpening} quick={!!target || modal === 'notifications'} />
+  if (!error && !ready && mode === 'supabase')
+    return (
+      <div className="openingCheck" role="status">
+        <Brand />
+        <span className="sr-only">Đang kiểm tra phiên đăng nhập</span>
+      </div>
+    )
   if (!data || !provider || error) return <Login provider={provider} ready={ready} error={error} bad={fail} />
   const s = data
   const can = (k: Lane) => demo || k === 'both' || k === me
@@ -387,21 +404,31 @@ function App() {
       </span>
     </button>
   ))
+  const selectedToday = date === clock.day
+  const todayAction = selectedToday ? 'Hôm nay' : 'Về hôm nay'
+  function stepDay(offset: number) {
+    dir(offset)
+    go((current) => shift(current, offset))
+  }
   const nav = (
     <div className="dateNav">
-      <button aria-label="Tuần trước" title="Tuần trước" onClick={() => focusDay(shift(date, -7))}>
+      <button aria-label="Ngày trước" title="Ngày trước" onClick={() => stepDay(-1)}>
         <ChevronLeft size={19} />
       </button>
       <button
-        className="todayBtn"
+        className={'todayBtn' + (selectedToday ? '' : ' away')}
+        aria-label={todayAction}
+        title={todayAction}
+        aria-describedby="selected-day"
         onClick={() => {
           focusDay(clock.day)
           resetScroll((n) => n + 1)
         }}
       >
-        Hôm nay
+        {!selectedToday && <Undo2 aria-hidden size={14} />}
+        <span key={date}>{dayLabel(date, clock.day)}</span>
       </button>
-      <button aria-label="Tuần sau" title="Tuần sau" onClick={() => focusDay(shift(date, 7))}>
+      <button aria-label="Ngày sau" title="Ngày sau" onClick={() => stepDay(1)}>
         <ChevronRight size={19} />
       </button>
     </div>
@@ -489,6 +516,9 @@ function App() {
               <h1>{mobile ? weekdays[wd(date)] + ', ' + pretty(date) : rangeLabel(first, days[6])}</h1>
               {!mobile && first.slice(0, 4) === days[6].slice(0, 4) && <span>{first.slice(0, 4)}</span>}
             </button>
+            <span id="selected-day" className="sr-only" aria-live="polite" aria-atomic="true">
+              {weekdays[wd(date)]}, {pretty(date)}/{date.slice(0, 4)}
+            </span>
             {nav}
           </div>
           {!mobile && (
@@ -505,6 +535,7 @@ function App() {
                 <button
                   className={(d === date ? 'selected ' : '') + (d === clock.day ? 'today' : '')}
                   aria-label={weekdays[i] + ' ' + pretty(d)}
+                  aria-current={d === clock.day ? 'date' : undefined}
                   aria-pressed={d === date}
                   key={d}
                   onClick={() => focusDay(d)}
@@ -542,7 +573,7 @@ function App() {
           open={inspect}
           create={add}
           select={focusDay}
-          onSwipe={(n) => focusDay(shift(date, mobile ? n : 7 * n))}
+          onSwipe={stepDay}
         />
         {mobile && actions}
         {!mobile && (

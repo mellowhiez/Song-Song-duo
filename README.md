@@ -2,6 +2,17 @@
 
 **Song song** là lịch tuần dành cho hai người, theo giờ Việt Nam. Cả hai xem được lịch của nhau. Mỗi người sửa lịch riêng của mình và cả hai cùng sửa lịch chung.
 
+**[Đọc cách Song song mã hóa chat và cách giữ mã khi đổi máy](chat/README.md)**
+
+## Cài Song song lên điện thoại
+
+Từ trang đăng nhập, chọn **Cài ứng dụng**. Nếu đã đăng nhập, vào **Cài đặt → Cài Song song**. Khi dùng ứng dụng từ biểu tượng đã cài, mục này sẽ ẩn.
+
+- **iPhone** · Mở [Song song](https://mellowhiez.github.io/Song-Song-duo/) trong Safari, chọn **Chia sẻ → Thêm vào Màn hình chính**. Bật **Mở dưới dạng ứng dụng web** nếu có. Giữ tên **Song song** và chạm **Thêm**. Xem [hướng dẫn của Apple](https://support.apple.com/vi-vn/guide/iphone/iphea86e5236/ios).
+- **Android** · Trong Chrome, bấm **Cài ứng dụng** khi có lời mời. Bạn cũng có thể mở menu Chrome và chọn cài đặt hoặc thêm vào Màn hình chính. Xem [hướng dẫn của Google](https://support.google.com/chrome/answer/9658361?hl=vi&co=GENIE.Platform%3DAndroid).
+
+Khi mở từ biểu tượng mới, có thể bạn cần đăng nhập, nhập lại mã ghép đôi và bật thông báo riêng cho ứng dụng. Hãy lưu mã trước khi đổi trình duyệt. Ứng dụng cần kết nối mạng để xem dữ liệu đồng bộ.
+
 ## Bật trang web
 
 1. Mở [Settings → Pages](https://github.com/mellowhiez/Song-Song-duo/settings/pages) bằng tài khoản chủ repo.
@@ -31,7 +42,8 @@ Khi tạo tài khoản, cơ sở dữ liệu xóa giá trị băm của mã và 
 
 ## Sử dụng
 
-- **Thêm lịch** hoặc chọn khung trống. Chọn người, tên hoạt động, giờ bắt đầu và kết thúc. Chọn 00:00 ở giờ kết thúc nếu muốn đến hết ngày. Chia ca qua đêm thành hai khối.
+- Mỗi lần bấm mũi tên sẽ chuyển một ngày. Qua Chủ nhật, lịch tự mở Thứ hai của tuần tiếp theo. Bấm nút giữa hai mũi tên để quay về hôm nay. Trên máy tính, vòng tròn đặc đánh dấu ngày đang xem. Viền tròn đánh dấu ngày hôm nay nếu đang chọn ngày khác trong cùng tuần.
+- **Thêm lịch** hoặc chọn khung trống. Chạm nút biểu tượng ngay cạnh **Tên hoạt động** để mở danh sách, chẳng hạn chọn hình giường cho **Ngủ**. Có thể đặt tên riêng cho buổi đó. Chọn giờ bắt đầu và kết thúc. Chọn 00:00 ở giờ kết thúc nếu muốn đến hết ngày. Chia ca qua đêm thành hai khối.
 - **Lặp hằng tuần** cho phép chọn T2 đến T6, T2/T4/T6, cuối tuần hay tổ hợp bất kỳ. Ngày bắt đầu là mốc sớm nhất. Chỉ các thứ đã chọn mới có buổi.
 - Khi sửa hay xóa một lịch lặp, chọn **Chỉ lần này**, **Từ lần này trở đi** hoặc **Cả chuỗi**. Buổi sửa riêng được tách khỏi chuỗi. Lịch đã qua vẫn giữ nguyên khi đổi từ lần này trở đi.
 - Bấm hoặc kéo khối giờ trên máy tính. Trên điện thoại, chạm để sửa, nhấn giữ rồi kéo để di chuyển, vuốt ngang để đổi ngày. Kéo mép dưới để thay giờ kết thúc. Xem lại rồi bấm lưu. Nút hoàn tác xuất hiện ngay sau khi lưu.
@@ -47,9 +59,11 @@ Cứ đủ 10 ngày liên tiếp, Mochi tròn thêm một chút. Chạm vào mè
 
 ## Tin nhắn giữa hai người
 
+Xem [README về mã hóa chat](chat/README.md) để biết máy chủ lưu gì, cách mở khóa trên máy mới và những giới hạn của khóa chung.
+
 1. Một người bấm biểu tượng tin nhắn và **Tạo mã ghép đôi**. Sao chép mã vào trình quản lý mật khẩu, xác nhận đã lưu rồi bấm **Bắt đầu trò chuyện**.
 2. Gửi riêng mã qua một kênh tin cậy cho người kia. Người kia đăng nhập vào lịch, mở tin nhắn và dán mã. Mã này khác mã mời dùng một lần để kích hoạt tài khoản.
-3. Cả hai giữ bản sao mã để chuyển máy. Chỉ bật ghi nhớ trên máy riêng. Bấm **Mã hóa đầu cuối** trong cửa sổ chat để khóa lại và xóa khóa được lưu trên thiết bị. Khi đăng xuất cũng cần nhập lại mã. Nếu mất mã và không còn thiết bị mở được chat, máy chủ không thể khôi phục nội dung.
+3. Cả hai giữ bản sao mã để chuyển máy. Chỉ bật ghi nhớ trên máy riêng. Bấm **Mã hóa đầu cuối → Khóa lại và quên khóa** trong cửa sổ chat để khóa lại và xóa khóa được lưu trên thiết bị. Khi đăng xuất cũng cần nhập lại mã. Nếu mất mã và không còn thiết bị mở được chat, máy chủ không thể khôi phục nội dung.
 4. Nhấn Enter trên máy tính để gửi, Shift + Enter để xuống dòng. Mỗi tin tối đa 2.000 đơn vị UTF-16. Tin cũ được tải theo lô 40 tin. Dấu chấm xanh báo tin chưa đọc trên thiết bị hiện tại.
 
 Tin được mã hóa và xác thực trong trình duyệt bằng [Web Crypto AES-GCM](https://developer.mozilla.org/en-US/docs/Web/API/AesGcmParams) với khóa ngẫu nhiên 256 bit, IV ngẫu nhiên 96 bit riêng cho từng tin và mã xác thực 128 bit. ID tin, người gửi, phiên bản và dấu vân tay của phòng nằm trong dữ liệu xác thực bổ sung. Máy chủ lưu dấu vân tay SHA-256 của khóa, bản mã, IV và thông tin như người gửi, số thứ tự, thời gian và độ dài. Khóa ghi nhớ là CryptoKey không cho xuất, lưu trong IndexedDB riêng cho tài khoản. Mã ghép đôi không được gửi qua API hoặc đưa vào URL.

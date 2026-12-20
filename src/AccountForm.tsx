@@ -1,12 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { motion } from 'motion/react'
-import { ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole } from 'lucide-react'
+import { InstallSheet, useInstalled } from './Install.tsx'
+import { Download, ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole } from 'lucide-react'
 import { Brand, Seg } from './ui.tsx'
 import type { Provider } from './provider.ts'
 import { LoginProblem } from './account.ts'
 
 export function AccountForm({ provider }: { provider: Provider }) {
   const [activate, setActivate] = useState(() => location.hash === '#activate')
+  const installed = useInstalled()
+  const [install, showInstall] = useState(false)
   const [visible, show] = useState(false)
   const [pending, busy] = useState(false)
   const [warning, inform] = useState('')
@@ -66,7 +69,20 @@ export function AccountForm({ provider }: { provider: Provider }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.38, ease: [0.2, 0.7, 0.2, 1] }}
       >
-        <Brand />
+        <div className="accessHeader">
+          <Brand />
+          {!installed && (
+            <button
+              className="installLink"
+              type="button"
+              disabled={pending}
+              onClick={() => showInstall(true)}
+            >
+              <Download size={15} />
+              Cài ứng dụng
+            </button>
+          )}
+        </div>
         <div className="accountTitle">
           <h1>{activate ? 'Kích hoạt lịch' : 'Lịch của hai đứa'}</h1>
           <p>
@@ -206,6 +222,7 @@ export function AccountForm({ provider }: { provider: Provider }) {
             : 'Chỉ hai tài khoản được mời mới xem được lịch.'}
         </small>
       </motion.section>
+      {install && <InstallSheet close={() => showInstall(false)} />}
     </main>
   )
 }

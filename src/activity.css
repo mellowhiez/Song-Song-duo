@@ -1,0 +1,113 @@
+.group.activityField {
+  position: relative;
+  padding: 9px 11px;
+  gap: 12px;
+  overflow: visible;
+}
+.activityField:focus-within {
+  border-color: var(--bar);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bar) 13%, transparent);
+}
+.activityField input {
+  border-top: 0;
+  min-height: 42px;
+}
+.activityAnchor {
+  display: flex;
+}
+.activityField .eventIcon {
+  display: flex;
+  width: 63px;
+  height: 44px;
+  gap: 5px;
+  border-radius: 13px;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s,
+    transform 0.2s;
+}
+.activityField .eventIcon[aria-expanded='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--bar);
+}
+.activityField .eventIcon svg:first-child {
+  animation: iconPick 0.28s ease-out;
+}
+.eventIcon svg:last-child {
+  transition: transform 0.2s ease;
+}
+.eventIcon[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.activityList {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: -1px;
+  width: calc(100% + 2px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px;
+  border-radius: 19px;
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  box-shadow:
+    0 4px 10px #0f253410,
+    0 15px 28px #0f253421;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform-origin: 31px top;
+  animation: activityDrop 0.21s cubic-bezier(0.16, 0.84, 0.3, 1);
+}
+.activityList button {
+  gap: 9px;
+  padding: 0 12px;
+  border-radius: 12px;
+  height: 45px;
+  font-size: 0.88rem;
+  font-weight: 550;
+  justify-content: flex-start;
+  outline-offset: -2px;
+}
+.activityList button > svg:first-child {
+  color: var(--muted);
+}
+.activityList button > svg:nth-child(3) {
+  margin-left: auto;
+  stroke-width: 3;
+}
+.activityList button[aria-selected='true'] {
+  background: var(--t);
+  color: var(--fg);
+}
+.activityList button[aria-selected='true'] svg:first-child {
+  color: inherit;
+}
+.activityList button[aria-selected='false']:is(:focus-visible, :hover) {
+  background: var(--light);
+}
+@keyframes activityDrop {
+  from {
+    opacity: 0.1;
+    transform: translateY(-6px) scale(0.94);
+  }
+}
+@keyframes iconPick {
+  from {
+    transform: scale(0.62) rotate(-10deg);
+  }
+  68% {
+    transform: scale(1.12) rotate(4deg);
+  }
+}
+@media (max-width: 370px) {
+  .activityList button {
+    gap: 6px;
+    padding-inline: 8px;
+    font-size: 0.825rem;
+  }
+  .activityList {
+    gap: 3px;
+    padding: 6px;
+  }
+}

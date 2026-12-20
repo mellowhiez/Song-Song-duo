@@ -1,1 +1,33 @@
-{"name":"Song song · Lịch tuần","short_name":"Song song","start_url":"./","scope":"./","display":"standalone","background_color":"#f6f7fa","theme_color":"#f6f7fa","lang":"vi","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"mark.svg","sizes":"any","type":"image/svg+xml"}]}
+{
+  "name": "Song song",
+  "short_name": "Song song",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7fa",
+  "theme_color": "#f6f7fa",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "id": "./",
+  "description": "Lịch của hai đứa, tin nhắn và điểm danh cùng Mochi.",
+  "categories": [
+    "productivity",
+    "lifestyle"
+  ]
+}

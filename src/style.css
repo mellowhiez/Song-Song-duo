@@ -498,9 +498,16 @@ h1 {
   justify-content: space-between;
   border-left: 1px solid var(--hair);
 }
-.heading.today,
-.col.today {
-  background: var(--today);
+.heading.chosen,
+.col.chosen {
+  background-color: var(--today);
+}
+.heading, .col {
+  transition: background-color .24s ease;
+}
+.heading.today:not(.chosen) .weekday b {
+  color: var(--todayText);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .zone {
   display: grid;
@@ -524,10 +531,10 @@ h1 {
   height: 30px;
   border-radius: 50%;
 }
-.heading.today .weekday {
+.heading.chosen .weekday {
   color: var(--todayText);
 }
-.heading.today .weekday b {
+.heading.chosen .weekday b {
   background: #4268df;
   color: white;
   box-shadow: 0 2px 4px #3258c623;
@@ -601,7 +608,7 @@ h1 {
   isolation: isolate;
   cursor: crosshair;
 }
-.col.weekend:not(.today) {
+.col.weekend:not(.chosen) {
   background-color: var(--weekend);
 }
 .col.split:before {
@@ -660,6 +667,12 @@ h1 {
   display: inline;
   vertical-align: -2px;
   margin-right: 6px;
+}
+@container (max-width: 98px) {
+  .event b .inlineActivity {margin-right: 3px; width: 13px; height: 13px;}
+}
+@container (max-width: 60px) {
+  .event b .inlineActivity {display:none}
 }
 .event .eventTime {
   display: block;
@@ -1550,9 +1563,9 @@ input::-webkit-calendar-picker-indicator {
     border: 0;
     justify-content: center;
   }
-  .heading.today,
-  .col.today,
-  .col.weekend:not(.today) {
+  .heading.chosen,
+  .col.chosen,
+  .col.weekend:not(.chosen) {
     background-color: var(--surface);
   }
   .who > span {

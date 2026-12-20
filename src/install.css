@@ -1,0 +1,123 @@
+.accessHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 6px;
+}
+.accessHeader .installLink {
+  color: var(--accent);
+  background: var(--tint);
+  height: 34px;
+  padding: 0 11px;
+  font-size: 0.8rem;
+  letter-spacing: -0.015em;
+  gap: 5px;
+  border-radius: 12px;
+}
+.installSheet .sheetMain {
+  gap: 17px;
+}
+.installPreview {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  border-radius: 21px;
+  padding: 19px;
+  background:
+    radial-gradient(ellipse at 100% 100%, #fcb7974a, transparent 60%),
+    linear-gradient(122deg, var(--tint), var(--surface));
+}
+.installPreview div:first-child {
+  flex: none;
+  text-align: center;
+  animation: appFloat 0.5s cubic-bezier(0.12, 0.82, 0.28, 1.32);
+}
+.installPreview img {
+  width: 70px;
+  height: 70px;
+  border-radius: 22%;
+  background: white;
+  margin: 0 auto 6px;
+  box-shadow:
+    0 7px 16px #23458623,
+    0 1px 2px #23458620;
+}
+.installPreview b {
+  font-size: 0.78rem;
+  letter-spacing: -0.02em;
+  font-weight: 620;
+}
+.installPreview p,
+.installTip {
+  font-size: 0.84rem;
+  line-height: 1.54;
+  letter-spacing: -0.012em;
+  color: var(--muted);
+}
+.installPreview p {
+  margin: 6px 0 0;
+}
+.installSteps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: install;
+}
+.installSteps li {
+  counter-increment: install;
+  position: relative;
+  padding: 2px 0 3px 38px;
+  font-size: 0.91rem;
+  line-height: 1.6;
+  letter-spacing: -0.012em;
+}
+.installSteps li + li {
+  margin-top: 13px;
+}
+.installSteps li::before {
+  content: counter(install);
+  position: absolute;
+  top: 1px;
+  left: 0;
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  background: var(--tint);
+  color: var(--accent);
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 670;
+}
+.installSteps b {
+  font-weight: 645;
+}
+.installSteps svg {
+  display: inline-block;
+  vertical-align: -2px;
+  color: var(--accent);
+}
+.installTip {
+  border-top: 1px solid var(--hair);
+  padding-top: 14px;
+}
+@keyframes appFloat {
+  from {
+    transform: translateY(6px) scale(0.79);
+    opacity: 0.4;
+  }
+}
+@media (max-width: 360px) {
+  .installPreview {
+    padding: 14px;
+    gap: 14px;
+  }
+  .duo-access .accessHeader .brand {
+    font-size: 1.04rem;
+  }
+  .accessHeader .installLink {
+    font-size: 0.76rem;
+    padding: 0 9px;
+  }
+}

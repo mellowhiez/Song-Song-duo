@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {
   week,
   shift,
+  dayLabel,
+  types,
   vnNow,
   wd,
   entry,
@@ -28,6 +30,46 @@ test('Tuần từ T2 đến CN qua năm mới', () => {
     Array.from({ length: 7 }, (_, i) => d(i + 7)),
   )
   assert.equal(wd('2027-01-03'), 6)
+})
+test('Chủ nhật sang thứ hai, về hôm nay và nhãn qua giao thừa', () => {
+  const sunday = '2026-12-20'
+  const monday = shift(sunday, 1)
+  assert.equal(monday, '2026-12-21')
+  assert.equal(week(monday)[0], monday)
+  assert.equal(dayLabel(monday, sunday), 'Ngày mai')
+  assert.equal(dayLabel(sunday, monday), 'Hôm qua')
+  assert.equal(dayLabel(shift(monday, -1), sunday), 'Hôm nay')
+  assert.equal(dayLabel('2027-01-01', '2026-12-31'), 'Ngày mai')
+  assert.equal(dayLabel('2027-01-01', '2026-12-30'), '01/01')
+})
+test('Biểu tượng giường giữ nguyên số thứ tự các hoạt động cũ và dùng được trong lịch lặp', () => {
+  assert.deepEqual(types.slice(0, 9), [
+    'Đi làm',
+    'Tập gym',
+    'Học tập',
+    'Ăn uống',
+    'Cà phê',
+    'Hẹn hò',
+    'Giải trí',
+    'Di chuyển',
+    'Việc riêng',
+  ])
+  assert.equal(types[9], 'Ngủ')
+  const book = empty().a
+  const sleep = entry(start, 0, 420, { kind: 9, title: 'Ngủ', days: [0, 2, 4] })
+  book.entries.push(sleep)
+  assert(validBook(book))
+  assert(happens(sleep, d(7)))
+  assert.equal(
+    edit(
+      book.entries,
+      { day: d(2), lane: 'a', e: sleep },
+      { ...sleep, date: d(2), days: [], title: 'Ngủ bù' },
+      'one',
+    ).at(-1).kind,
+    9,
+  )
+  assert(!validBook({ ...book, entries: [{ ...sleep, kind: types.length }] }))
 })
 test('Giờ Việt Nam không phụ thuộc thiết bị', () => {
   assert.deepEqual(vnNow(Date.parse('2026-12-31T17:05:00Z')), { day: '2027-01-01', minutes: 5 })

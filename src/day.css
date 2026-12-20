@@ -1,0 +1,63 @@
+.when .dateNav {
+  flex: none;
+}
+.when .dateNav .todayBtn {
+  gap: 5px;
+  padding-inline: 0;
+  width: 103px;
+  font-variant-numeric: tabular-nums;
+}
+.todayBtn span {
+  animation: dayLabelIn 0.2s ease-out;
+}
+@keyframes dayLabelIn {
+  from {
+    transform: translateY(3px);
+    opacity: 0.45;
+  }
+}
+.dateNav .todayBtn.away {
+  background: var(--tint);
+  color: var(--todayText);
+}
+@media (min-width: 980px) and (max-width: 1090px) {
+  .when .dateNav .todayBtn {
+    width: 92px;
+    font-size: 0.84rem;
+  }
+}
+@media (max-width: 979px) {
+  .when .dateNav .todayBtn {
+    width: 92px;
+  }
+  .when .dateNav button:not(.todayBtn) {
+    width: 38px;
+    height: 42px;
+  }
+  .when .title {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 369px) {
+  .when .dateNav .todayBtn {
+    width: 80px;
+    gap: 3px;
+    font-size: 0.74rem;
+  }
+  .when .dateNav button:not(.todayBtn) {
+    width: 30px;
+  }
+  .when h1 {
+    font-size: 1.04rem;
+  }
+}
+@media (max-width: 335px) {
+  .when .title h1 {
+    font-size: 0.96rem;
+  }
+}
+@media (max-width: 305px) {
+  .when {
+    flex-wrap: wrap;
+  }
+}

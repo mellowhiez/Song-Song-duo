@@ -222,10 +222,17 @@ export function Calendar({
         <div className="headers">
           <span className="zone">{mobile ? 'Giờ' : 'GMT+7'}</span>
           {cols.map((d) => (
-            <div className={'heading ' + (now.day === d ? 'today' : '')} key={d}>
+            <div
+              className={'heading ' + (now.day === d ? 'today ' : '') + (d === date ? 'chosen' : '')}
+              key={d}
+            >
               {!mobile && (
                 <button
                   className="weekday"
+                  aria-current={now.day === d ? 'date' : undefined}
+                  aria-label={
+                    'Thêm lịch ' + weekdays[wd(d)] + ' ' + pretty(d) + (d === date ? ' · Đang chọn' : '')
+                  }
                   title={'Thêm lịch ' + pretty(d)}
                   onClick={() => {
                     select(d)
@@ -274,6 +281,7 @@ export function Calendar({
                 className={
                   'col ' +
                   (day === now.day ? 'today ' : '') +
+                  (day === date ? 'chosen ' : '') +
                   (wd(day) >= 5 ? 'weekend ' : '') +
                   (view === 'both' ? 'split' : '')
                 }
@@ -340,7 +348,14 @@ export function Calendar({
                           </div>
                         )}
                         <b>
-                          {shared && !long && <Heart size={14} fill="currentColor" />}
+                          {!long && (
+                            <Icon
+                              className="inlineActivity"
+                              size={14}
+                              fill={shared && Icon === Heart ? 'currentColor' : 'none'}
+                              aria-hidden
+                            />
+                          )}
                           {e.title}
                         </b>
                         {px >= 42 && (

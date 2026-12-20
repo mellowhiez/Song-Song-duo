@@ -13,6 +13,7 @@ import {
   TriangleAlert,
   Bookmark,
   BellRing,
+  Download,
   X,
 } from 'lucide-react'
 import {
@@ -33,7 +34,6 @@ import {
   validate,
   fmt,
   toMins,
-  types,
   edit,
   conflicts,
   free,
@@ -43,6 +43,8 @@ import {
 } from './engine.ts'
 import { type Viewer, blankOrSample, mode } from './provider.ts'
 import { Dialog, icons, faces, Dot, Seg, Avatar } from './ui.tsx'
+import { InstallSheet, useInstalled } from './Install.tsx'
+import { ActivityField } from './ActivityField.tsx'
 export type FormModel = { hit?: Hit; draft: Entry; lane: Lane; rev: number }
 type Save = (l: Lane, book: Book, msg: string) => Promise<boolean>
 export type Pref = { title: string; start: number; end: number; kind: number }
@@ -157,6 +159,7 @@ export function Editor({
         )
     }
   }
+  const Activity = icons[v.kind] ?? icons[0]
   if (!permitted && hit)
     return (
       <Dialog
@@ -172,7 +175,10 @@ export function Editor({
           <Avatar book={s[lane]} />
           {s[lane].name}
         </div>
-        <h2>{v.title}</h2>
+        <h2 className="row">
+          <Activity size={21} aria-hidden />
+          {v.title}
+        </h2>
         <p>
           {weekdays[wd(v.date)]}, {pretty(v.date)} · {fmt(v.start)} – {fmt(v.end)}
         </p>
@@ -209,7 +215,6 @@ export function Editor({
       </Dialog>
     )
   const mayRepeat = !recurring || scope !== 'one'
-  const Icon = icons[v.kind]
   const btn = busy ? 'Đang lưu…' : warning ? 'Vẫn lưu' : hit ? 'Lưu thay đổi' : 'Lưu lịch'
   return (
     <Dialog
@@ -294,35 +299,7 @@ export function Editor({
           ))}
         </div>
       )}
-      <div className="group">
-        <label className="titleInput">
-          <span className={'eventIcon tone-' + s[lane].color}>
-            <Icon size={22} />
-          </span>
-          <input
-            aria-label="Tên hoạt động"
-            maxLength={80}
-            placeholder="Tên hoạt động"
-            value={v.title}
-            onChange={(e) => patch({ title: e.target.value })}
-          />
-        </label>
-        <div className="icons">
-          {icons.map((Item, i) => (
-            <button
-              key={i}
-              className={'tone-' + s[lane].color + (v.kind === i ? ' selected' : '')}
-              aria-label={types[i]}
-              title={types[i]}
-              onClick={() =>
-                patch({ kind: i, title: !v.title || types.includes(v.title) ? types[i] : v.title })
-              }
-            >
-              <Item size={18} />
-            </button>
-          ))}
-        </div>
-      </div>
+      <ActivityField value={v} color={s[lane].color} patch={patch} />
       {recurring && (
         <div className="group">
           <button className="line" onClick={() => showScope(!viewScope)}>
@@ -585,6 +562,7 @@ export function Settings({
   days: string[]
 }) {
   const person = me === 'b' ? 'b' : 'a'
+  const installed = useInstalled()
   const [sub, page] = useState('menu')
   const [profile, pickProfile] = useState<Person>(person)
   const [v, edit] = useState(s[person])
@@ -603,6 +581,7 @@ export function Settings({
       </button>
     )
   }
+  if (sub === 'install') return <InstallSheet close={close} back={() => page('menu')} />
   if (sub === 'copy') {
     const more = copyLast(s[copyLane].entries, days[0])
     const clash = conflicts(s, copyLane, [...s[copyLane].entries, ...more], more)
@@ -752,6 +731,7 @@ export function Settings({
           ))}
       </div>
       <div className="group">
+        {!installed && item(<Download size={18} />, 'Cài Song song', () => page('install'))}
         {alerts && item(<BellRing size={18} />, 'Thông báo', alerts)}
         {item(<Copy size={18} />, 'Sao chép lịch tuần trước', () => page('copy'))}
         {demo && item(<RotateCcw size={18} />, 'Khôi phục lịch mẫu', () => page('reset'))}
