@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Copy,
   LockKeyhole,
+  KeyRound,
   LogOut,
   Plus,
   Repeat2,
@@ -570,6 +571,7 @@ export function Finder({
   )
 }
 export function Settings({
+  account,
   alerts,
   s,
   me,
@@ -584,6 +586,7 @@ export function Settings({
   save: Save
   busy: boolean
   close: () => void
+  account?: (action: 'password' | 'backup') => void
   alerts?: () => void
   logout: () => void
   days: string[]
@@ -756,6 +759,8 @@ export function Settings({
               })}
             </div>
           ))}
+        {account && item(<LockKeyhole size={18} />, 'Đổi mật khẩu', () => account('password'))}
+        {account && item(<KeyRound size={18} />, 'Mã khôi phục', () => account('backup'))}
       </div>
       <div className="group">
         {!installed && item(<Download size={18} />, 'Cài Song song', () => page('install'))}

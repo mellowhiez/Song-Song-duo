@@ -27,6 +27,17 @@ Lần đầu, mở [Kích hoạt](https://mellowhiez.github.io/Song-Song-duo/#ac
 
 Mã kích hoạt là bằng chứng nhận lời mời. Bất kỳ ai có cả mã còn hiệu lực và địa chỉ tương ứng đều có thể kích hoạt tài khoản đó. Gửi riêng từng thẻ, không đưa mã vào đường dẫn. Nếu lộ mã chưa dùng, chủ dự án cần thay mã và đổi `account_id` trước khi kích hoạt. Ứng dụng không gửi email xác minh hay đặt lại mật khẩu tự động.
 
+## Đổi hoặc đặt lại mật khẩu
+
+Mở [Quản lý mật khẩu](https://mellowhiez.github.io/Song-Song-duo/#password) trên thiết bị thường dùng. Nếu đã cài Song song trên điện thoại, có thể mở ứng dụng từ màn hình chính.
+
+- **Vẫn vào được lịch** — Trong **Cài đặt → Đổi mật khẩu**, nhập mật khẩu mới hai lần rồi lưu. Ứng dụng dùng phiên Supabase hiện tại. Nếu Supabase yêu cầu xác minh lại, giữ phiên này và dùng quy trình khôi phục trên trình duyệt khác.
+- **Chuẩn bị mã dự phòng** — Vào **Cài đặt → Mã khôi phục → Tạo mã khôi phục**. Lưu ngay vào trình quản lý mật khẩu. Mỗi người có một mã riêng, hiện một lần và dùng một lần trong 90 ngày. Tạo mã mới, hủy mã hoặc đổi mật khẩu sẽ vô hiệu hóa mã cũ.
+- **Đã đăng xuất** — Chọn **Quên mật khẩu?**. Nhập Gmail của tài khoản, mã khôi phục và mật khẩu mới hai lần. Đăng nhập lại sau khi đặt thành công. Mã mời và mã ghép đôi chat có mục đích riêng. Nếu máy mới yêu cầu mở khóa chat, dùng lại mã ghép đôi đã lưu.
+- **Mất cả mã và phiên đăng nhập** — Chủ dự án đã đăng nhập Supabase có thể cấp mã tạm thời trong SQL Editor bằng `select duo_private.issue_reset('a');` cho Anh hoặc `select duo_private.issue_reset('b');` cho Em. Chỉ cấp khi đã xác minh đúng người yêu cầu. Mã mới thay mã cũ và hết hạn sau 15 phút. Giữ kín kết quả. Không đưa mã vào đường dẫn, ảnh chụp hoặc mã nguồn.
+
+Ứng dụng lưu bản băm SHA-256 của mã ngẫu nhiên trong bảng riêng. Khi khôi phục, máy chủ kiểm tra đúng tài khoản và dùng hết mã trong một thao tác trước khi gọi Supabase Auth. Nếu bước đổi mật khẩu thất bại sau đó, cần cấp mã mới. Việc đổi mật khẩu giữ nguyên tài khoản, lịch, chuỗi ngày và dữ liệu chat.
+
 ## Cấu hình cho một dự án Supabase riêng
 
 Các bước dưới đây chỉ dành cho quản trị viên cài đặt một bản mới. Dùng dự án dành riêng cho hai lịch vì trigger sẽ từ chối tạo mọi tài khoản khác.
@@ -35,6 +46,7 @@ Các bước dưới đây chỉ dành cho quản trị viên cài đặt một 
 2. Triển khai [calendar-activate](backend/functions/calendar-activate/index.ts) dưới tên `calendar-activate`. Hàm xác thực lời mời trước khi có phiên nên dùng `verify_jwt = false` riêng cho hàm này. Đổi hằng `origin` nếu tên miền Pages thay đổi. Khóa máy chủ chỉ lấy từ môi trường Supabase. Hàm dùng Auth Admin để tạo đúng tài khoản đã dành sẵn sau khi xác thực mã mời.
 3. Tạo hai mã ngẫu nhiên độc lập, mỗi mã 24 ký tự từ bảng chữ `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` bằng bộ sinh số ngẫu nhiên an toàn. Tính SHA-256 của từng mã viết hoa, bỏ khoảng trắng và gạch nối, dùng UTF-8. Lưu riêng từng bản mã gốc cho đúng người. Trong `duo_private.members`, thêm hai bản ghi có `slot` là `a` (Anh) và `b` (Em), `email` viết thường, `code_hash` là chuỗi hex thường 64 ký tự và `expires_at` là hạn dùng mã. Để hệ thống tự sinh `account_id`. Để trống `activated_at`. Chỉ nhập các giá trị thật trong dự án riêng.
 4. Điền Project URL và Publishable key công khai vào `url` và `publishableKey` trong [docs/supabase.json](docs/supabase.json). Kiểm tra bảng `public.duo_books` có trong publication `supabase_realtime`. Không đưa khóa quản trị hoặc thông tin mời lên GitHub.
+5. Chạy [backend/recovery.sql](backend/recovery.sql) một lần sau khi tạo bảng thành viên. Triển khai [calendar-recover](backend/functions/calendar-recover/index.ts) với đúng `origin`. Riêng hàm này sử dụng `verify_jwt = false` để nhận yêu cầu trước đăng nhập và tự xác minh mã một lần. Chỉ hàm máy chủ có quyền đổi mã lấy ID tài khoản. Không bật quyền gọi các hàm quản trị cho trình duyệt.
 
 Khi tạo tài khoản, cơ sở dữ liệu xóa giá trị băm của mã và ghi thời điểm kích hoạt trong cùng giao dịch. Mã hết hạn không làm hết hạn tài khoản đã kích hoạt. Cơ sở dữ liệu kiểm tra ID người dùng, địa chỉ và quyền trên từng lịch. Để thu hồi quyền, quản trị viên gỡ bản ghi thành viên và thu hồi phiên trong Authentication. Thiết bị có thể vẫn hiển thị nội dung cũ cho đến khi kết nối lại.
 

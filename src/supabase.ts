@@ -1,5 +1,6 @@
 import { together, type TogetherAPI } from './together.ts'
 import { deviceVault } from './chatCrypto.ts'
+import { passwordAccess } from './passwords.ts'
 import { accountAccess } from './account.ts'
 import { createClient } from '@supabase/supabase-js'
 import { empty, type Lane } from './engine.ts'
@@ -21,6 +22,15 @@ export async function make(): Promise<Provider> {
     get pair() {
       return pair
     },
+    passwords: passwordAccess(
+      url,
+      publishableKey,
+      (password) => db.auth.updateUser({ password }),
+      async (digest) => {
+        const { data, error } = await db.rpc('duo_set_my_recovery', { p_digest: digest })
+        return !error && data === true
+      },
+    ),
     ...accountAccess(url, publishableKey, (credentials) => db.auth.signInWithPassword(credentials)),
     async logout() {
       if (pair) {

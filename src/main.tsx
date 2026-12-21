@@ -62,7 +62,19 @@ import './style.css'
 import './day.css'
 import './together.css'
 import './notifications.css'
-type View = 'notifications' | 'settings' | 'add' | 'free' | 'demo' | 'status' | 'dates' | null
+import { PasswordSheet } from './PasswordForm.tsx'
+import './passwords.css'
+type View =
+  | 'password'
+  | 'backup'
+  | 'notifications'
+  | 'settings'
+  | 'add'
+  | 'free'
+  | 'demo'
+  | 'status'
+  | 'dates'
+  | null
 type Notice = { msg: string; undo?: { lane: Lane; book: Book } }
 function useMobile() {
   const [mobile, set] = useState(matchMedia('(max-width: 979px)').matches)
@@ -193,6 +205,18 @@ function App() {
       routed()
     }
   }, [data, modal, target, provider])
+  useEffect(() => {
+    if (!data || !provider?.passwords || opening) return
+    const visit = () => {
+      if (location.hash === '#password' && (!modal || modal === 'settings')) {
+        history.replaceState(null, '', location.pathname)
+        open('password')
+      }
+    }
+    visit()
+    window.addEventListener('hashchange', visit)
+    return () => window.removeEventListener('hashchange', visit)
+  }, [data, provider, opening, modal])
   const dayRef = useRef(clock.day)
   const days = week(date),
     first = days[0]
@@ -627,8 +651,17 @@ function App() {
       {modal === 'notifications' && provider.pair && (
         <NotificationSettings api={provider.pair.alerts} close={close} back={() => open('settings')} />
       )}
+      {(modal === 'password' || modal === 'backup') && provider.passwords && (
+        <PasswordSheet
+          api={provider.passwords}
+          backup={modal === 'backup'}
+          close={close}
+          back={() => open('settings')}
+        />
+      )}
       {modal === 'settings' && (
         <Settings
+          account={provider.passwords ? (page) => open(page) : undefined}
           alerts={provider.pair ? () => open('notifications') : undefined}
           s={s}
           me={me}
