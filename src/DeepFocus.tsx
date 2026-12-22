@@ -11,11 +11,26 @@ import {
   ChevronDown,
   Pencil,
   PawPrint,
+  Music2,
+  BellRing,
+  BellOff,
+  Coffee,
+  TimerReset,
 } from 'lucide-react'
 import { Dialog } from './ui.tsx'
-import { Mochi } from './Mochi.tsx'
+import { PixelMochi } from './PixelMochi.tsx'
+import { useFocusSound } from './focusSound.ts'
 import type { TogetherAPI } from './together.ts'
-import { displayClock, spentText, hourMs, projectFocus, type FocusAction, type Wallet } from './focus.ts'
+import {
+  restTime,
+  breakMs,
+  displayClock,
+  spentText,
+  hourMs,
+  projectFocus,
+  type FocusAction,
+  type Wallet,
+} from './focus.ts'
 import './focus.css'
 
 function Coin() {
@@ -97,7 +112,7 @@ function useWallet(api: TogetherAPI, visible: boolean, version: string) {
       () => {
         if (!document.hidden) tick(Date.now())
       },
-      w.mode === 'running' ? 500 : visible ? 1000 : 10000,
+      w.mode === 'running' || restTime(w, Date.now() - received) > 0 ? 500 : visible ? 1000 : 10000,
     )
     return () => {
       clearTimeout(refresh)
@@ -108,6 +123,8 @@ function useWallet(api: TogetherAPI, visible: boolean, version: string) {
   const current = snapshot && projectFocus(snapshot.wallet, now - snapshot.received)
   return {
     wallet,
+    received: snapshot?.received ?? 0,
+    rest: snapshot ? restTime(snapshot.wallet, now - snapshot.received) : 0,
     current,
     error,
     busy,
@@ -129,11 +146,24 @@ export function DeepFocus({
   close: () => void
   version: string
 }) {
-  const { wallet: w, current, error, busy, act } = useWallet(api, visible, version)
+  const { wallet: w, received, rest, current, error, busy, act } = useWallet(api, visible, version)
+  const sound = useFocusSound(api.scope, w, received, visible)
+  const [pomo, selectPomo] = useState(false)
+  const resting = rest > 0
+  const pomodoro = w?.mode === 'idle' ? pomo : !!w?.pomodoro
+  const unlock = () => {
+    if (sound.music || sound.bell) sound.unlock()
+  }
+  const start = (isPomo: boolean) => {
+    unlock()
+    selectPomo(isPomo)
+    if (isPomo) void act('pomodoro', 25)
+    else void act('start', minutes)
+  }
   const [custom, edit] = useState(false)
   const [choice, choose] = useState('60')
   const [confirm, ask] = useState(false)
-  const minutes = Number(choice)
+  const minutes = pomodoro ? 25 : Number(choice)
   const valid = Number.isInteger(minutes) && minutes >= 1 && minutes <= 180
   const running = w?.mode === 'running',
     paused = w?.mode === 'paused',
@@ -142,8 +172,8 @@ export function DeepFocus({
   const left = current?.remaining ?? 0
   const wait = busy || (running && left === 0)
   const duration = (active || done ? w!.minutes : valid ? minutes : 0) * 60000
-  const clock = displayClock(active || done ? left : duration)
-  const progress = done ? 1 : active ? 1 - left / duration : 0
+  const clock = displayClock(resting ? rest : active || done ? left : duration)
+  const progress = resting ? 1 - rest / breakMs : done ? 1 : active ? 1 - left / duration : 0
   const coins = current?.coins
   const track = current?.progress ?? 0
   useEffect(() => {
@@ -154,13 +184,24 @@ export function DeepFocus({
       <button
         type="button"
         className={'focusLink' + (active ? ' live' : '') + (done ? ' complete' : '')}
-        onClick={open}
+        onClick={() => {
+          if (active || resting) unlock()
+          open()
+        }}
         aria-label="Deep Focus"
         title="Deep Focus và ví coin"
       >
-        {done ? <Check size={18} /> : paused ? <Pause size={16} /> : <Timer size={18} />}
+        {resting ? (
+          <Coffee size={18} />
+        ) : done ? (
+          <Check size={18} />
+        ) : paused ? (
+          <Pause size={16} />
+        ) : (
+          <Timer size={18} />
+        )}
         <strong>
-          {active ? (
+          {active || resting ? (
             clock
           ) : done ? (
             'Xong!'
@@ -170,7 +211,7 @@ export function DeepFocus({
             </>
           )}
         </strong>
-        {!active && (
+        {!active && !resting && (
           <span className="miniWallet">
             <Coin />
             <b key={coins}>{coins ?? '–'}</b>
@@ -206,7 +247,10 @@ export function DeepFocus({
                       type="button"
                       className="primary"
                       disabled={wait}
-                      onClick={() => act(running ? 'pause' : 'resume')}
+                      onClick={() => {
+                        if (paused) unlock()
+                        void act(running ? 'pause' : 'resume')
+                      }}
                     >
                       {wait ? (
                         <LoaderCircle size={18} className="spin" />
@@ -218,19 +262,29 @@ export function DeepFocus({
                       {running ? 'Tạm dừng' : 'Tiếp tục'}
                     </button>
                   </>
+                ) : done && pomodoro ? (
+                  <>
+                    <button type="button" className="soft" disabled={busy} onClick={() => act('dismiss')}>
+                      Xong
+                    </button>
+                    <button type="button" className="primary" disabled={busy} onClick={() => start(true)}>
+                      <Play size={15} fill="currentColor" />
+                      Vòng tiếp theo
+                    </button>
+                  </>
                 ) : done ? (
                   <button className="primary" disabled={busy} onClick={() => act('dismiss')}>
                     <Check size={18} />
                     Xong
                   </button>
                 ) : (
-                  <button className="primary" disabled={!valid || busy} onClick={() => act('start', minutes)}>
+                  <button className="primary" disabled={!valid || busy} onClick={() => start(pomodoro)}>
                     {busy ? (
                       <LoaderCircle size={18} className="spin" />
                     ) : (
                       <Play size={16} fill="currentColor" />
                     )}
-                    Bắt đầu{valid ? ' · ' + minutes + ' phút' : ''}
+                    Bắt đầu{pomodoro ? ' · Pomodoro 25/5' : valid ? ' · ' + minutes + ' phút' : ''}
                   </button>
                 )}
               </div>
@@ -245,19 +299,25 @@ export function DeepFocus({
           )}
           {w && current && (
             <>
-              <div className={'focusHero ' + w.mode}>
-                <div className="focusScene">
-                  <Mochi days={0} happy={done} />
-                </div>
+              <div className={'focusHero ' + (resting ? 'rest' : w.mode)}>
+                <PixelMochi pose={resting ? 'rest' : w.mode} music={sound.playing} />
                 <div className="timerFace">
                   <div className="timerState" role="status">
-                    {done
-                      ? 'Hoàn thành ' + w.minutes + ' phút!'
-                      : paused
-                        ? 'Đã tạm dừng'
-                        : running
-                          ? 'Đang tập trung'
-                          : 'Sẵn sàng cùng Mochi'}
+                    {resting
+                      ? 'Nghỉ một chút cùng Mochi'
+                      : done && pomodoro
+                        ? 'Hết giờ nghỉ · Sẵn sàng vòng mới!'
+                        : done
+                          ? 'Hoàn thành ' + w.minutes + ' phút!'
+                          : paused
+                            ? 'Đã tạm dừng'
+                            : running
+                              ? pomodoro
+                                ? 'Pomodoro · Đang tập trung'
+                                : 'Đang tập trung'
+                              : pomodoro
+                                ? 'Pomodoro · Tập trung'
+                                : 'Sẵn sàng cùng Mochi'}
                   </div>
                   <div className="clockDigits" role="timer" aria-label={clock}>
                     {clock}
@@ -266,7 +326,7 @@ export function DeepFocus({
                     <i style={{ transform: 'scaleX(' + progress + ')' }} />
                   </div>
                 </div>
-                {done && (
+                {done && !resting && (
                   <div className="coinRain" aria-hidden="true">
                     {Array.from({ length: 12 }, (_, i) => (
                       <i key={i} style={{ left: i * 8 + 5 + '%', animationDelay: (i % 4) * 0.12 + 's' }} />
@@ -276,46 +336,107 @@ export function DeepFocus({
               </div>
               {w.mode === 'idle' && (
                 <div className="focusLengths">
-                  <div role="group" aria-label="Thời lượng Deep Focus" className="durationPills">
-                    {presets.map((n) => (
-                      <button
-                        type="button"
-                        key={n}
-                        aria-pressed={!custom && minutes === n}
-                        onClick={() => {
-                          choose(String(n))
-                          edit(false)
-                        }}
-                      >
-                        {n}′
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      aria-label="Tự chọn số phút"
-                      aria-pressed={custom}
-                      onClick={() => edit(true)}
-                    >
-                      <Pencil size={17} />
+                  <div className="timerModes" role="group" aria-label="Chế độ hẹn giờ">
+                    <button aria-pressed={!pomodoro} onClick={() => selectPomo(false)}>
+                      <Timer size={16} />
+                      Phiên đơn
+                    </button>
+                    <button aria-pressed={pomodoro} onClick={() => selectPomo(true)}>
+                      <TimerReset size={16} />
+                      Pomodoro 25/5
                     </button>
                   </div>
-                  {custom && (
-                    <label className="customMins">
-                      Số phút (1 – 180)
-                      <input
-                        type="number"
-                        min="1"
-                        max="180"
-                        step="1"
-                        inputMode="numeric"
-                        value={choice}
-                        autoFocus
-                        onFocus={(e) => e.target.select()}
-                        onChange={(e) => choose(e.target.value)}
-                      />
-                    </label>
+                  {pomodoro ? (
+                    <div className="roundInfo">
+                      <b>25 phút tập trung</b>
+                      <span>→</span>
+                      <Coffee size={16} />5 phút nghỉ
+                    </div>
+                  ) : (
+                    <>
+                      <div role="group" aria-label="Thời lượng Deep Focus" className="durationPills">
+                        {presets.map((n) => (
+                          <button
+                            type="button"
+                            key={n}
+                            aria-pressed={!custom && minutes === n}
+                            onClick={() => {
+                              choose(String(n))
+                              edit(false)
+                            }}
+                          >
+                            {n}′
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          aria-label="Tự chọn số phút"
+                          aria-pressed={custom}
+                          onClick={() => edit(true)}
+                        >
+                          <Pencil size={17} />
+                        </button>
+                      </div>
+                      {custom && (
+                        <label className="customMins">
+                          Số phút (1 – 180)
+                          <input
+                            type="number"
+                            min="1"
+                            max="180"
+                            step="1"
+                            inputMode="numeric"
+                            value={choice}
+                            autoFocus
+                            onFocus={(e) => e.target.select()}
+                            onChange={(e) => choose(e.target.value)}
+                          />
+                        </label>
+                      )}
+                    </>
                   )}
                 </div>
+              )}
+              <div className="studioAudio">
+                <button
+                  className="studioMusic"
+                  aria-pressed={sound.music}
+                  aria-label="Nhạc lo-fi"
+                  onClick={sound.toggleMusic}
+                >
+                  <Music2 size={17} />
+                  Lo-fi
+                </button>
+                <input
+                  type="range"
+                  min="1"
+                  max="100"
+                  value={sound.volume}
+                  disabled={!sound.music}
+                  aria-label="Âm lượng lo-fi"
+                  aria-valuetext={sound.volume + '%'}
+                  onChange={(e) => sound.volumeTo(Number(e.target.value))}
+                />
+                <button
+                  className="studioBell"
+                  aria-label="Chuông báo"
+                  aria-pressed={sound.bell}
+                  onClick={sound.toggleBell}
+                >
+                  {sound.bell ? <BellRing size={16} /> : <BellOff size={16} />}Chuông
+                </button>
+              </div>
+              {(sound.error || sound.blocked) && (
+                <button className="unlockSound" onClick={() => sound.unlock()}>
+                  Chạm để bật lại âm thanh
+                </button>
+              )}
+              {done && pomodoro && (
+                <p className="focusMessage">
+                  {resting
+                    ? 'Đã tập trung 25 phút. Nghỉ 5 phút rồi bắt đầu vòng mới khi bạn sẵn sàng.'
+                    : 'Đã hoàn thành 25 phút tập trung và 5 phút nghỉ.'}
+                </p>
               )}
               {active && (
                 <p className="focusMessage">
@@ -323,7 +444,9 @@ export function DeepFocus({
                     ? 'Kết thúc sớm? Thời gian đã tập trung vẫn được cộng.'
                     : paused
                       ? 'Đồng hồ đã dừng. Bấm Tiếp tục khi bạn sẵn sàng.'
-                      : 'Bạn có thể đóng cửa sổ này. Đồng hồ vẫn chạy đến hết phiên.'}
+                      : pomodoro
+                        ? 'Sau 25 phút, đồng hồ tự chuyển sang 5 phút nghỉ.'
+                        : 'Bạn có thể đóng cửa sổ này. Đồng hồ vẫn chạy đến hết phiên.'}
                 </p>
               )}
               <div className="focusWallet">
@@ -364,8 +487,9 @@ export function DeepFocus({
                 </p>
                 <p>
                   Deep Focus tính cả phiên ngắn, trừ lúc tạm dừng. Thời gian trùng lịch hữu ích chỉ cộng một
-                  lần. Lịch và đồng hồ dùng giờ Việt Nam.
+                  lần. Giờ nghỉ Pomodoro không tính vào Deep Focus. Lịch và đồng hồ dùng giờ Việt Nam.
                 </p>
+                <p>Để nghe chuông khi hết giờ, hãy giữ trang mở và bật âm thanh trên thiết bị.</p>
               </details>
             </>
           )}

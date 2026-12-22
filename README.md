@@ -54,14 +54,20 @@ Khi tạo tài khoản, cơ sở dữ liệu xóa giá trị băm của mã và 
 
 ## Deep Focus và coin
 
-Mở **Focus** ở thanh dưới trên điện thoại hoặc **Deep Focus** ở thanh trên máy tính. Chọn 25, 50, 60, 90 phút hoặc chạm bút chì để đặt từ 1 đến 180 phút. Mỗi người có một ví và một đồng hồ riêng. Bạn có thể đóng ứng dụng sau khi bắt đầu. Khi mở lại, đồng hồ đồng bộ với máy chủ. **Tạm dừng** ngừng tính thời gian Focus. **Kết thúc và lưu** giữ lại phần đã tập trung.
+Mở **Focus** ở thanh dưới trên điện thoại hoặc **Deep Focus** ở thanh trên máy tính. Trong **Phiên đơn**, chọn 25, 50, 60, 90 phút hoặc chạm bút chì để đặt từ 1 đến 180 phút. Mỗi người có một ví và một đồng hồ riêng. Bạn có thể đóng ứng dụng sau khi bắt đầu. Khi mở lại, đồng hồ đồng bộ với máy chủ. **Tạm dừng** ngừng tính thời gian Focus. **Kết thúc và lưu** giữ lại phần đã tập trung.
+
+**Pomodoro 25/5** tự chuyển từ 25 phút tập trung sang 5 phút nghỉ. Mochi gõ máy khi bạn làm việc và chợp mắt khi nghỉ. Bấm **Vòng tiếp theo** để bắt đầu thêm 25 phút hoặc **Xong** để trở lại màn hình chọn giờ. Hết giờ nghỉ, đồng hồ sẽ chờ bạn. Phút nghỉ không được cộng vào Deep Focus. Các lịch Đi làm và Học tập vẫn tính theo lịch đã đặt.
+
+Chạm **Lo-fi** để bật nhạc và kéo thanh âm lượng. Nhạc tạm dừng cùng đồng hồ và khi nghỉ. **Chuông** mặc định bật, báo bằng hai nốt đi lên khi hết giờ tập trung và hai nốt đi xuống khi hết giờ nghỉ. Bạn có thể tắt riêng từng loại âm thanh. Lựa chọn lưu theo tài khoản trên thiết bị này. Ứng dụng tự tạo nhạc và chuông, không cần dịch vụ nghe nhạc bên ngoài.
+
+Bạn có thể thu gọn bảng Focus. Để nghe chuông đúng giờ, giữ trang mở và thiết bị phát được âm thanh. Khi khóa màn hình, đóng ứng dụng hoặc trình duyệt tạm ngưng phát âm thanh, bạn có thể bỏ lỡ chuông. Khi tải lại trang giữa phiên, chạm **Focus** để bật lại âm thanh.
 
 - Cứ đủ **60 phút hữu ích** được **1 coin**. Phút lẻ cộng dồn qua các phiên và sang ngày tiếp theo.
 - Lịch chỉ tính phần thời gian đã qua của **Đi làm** và **Học tập**. Loại hoạt động do bạn chọn ở nút biểu tượng, kể cả khi bạn đổi tên. Lịch chung loại này tính cho cả hai. Ăn uống, giải trí, ngủ và các loại lịch khác không có thưởng.
 - Deep Focus cũng tính vào thời gian hữu ích. Các khoảng trùng nhau chỉ tính một lần. Ví dụ, làm việc từ 08:00 đến 09:00 và bật Focus từ 08:30 đến 09:30 được 1 coin và dư 30 phút.
 - Ví bắt đầu từ đầu ngày bật tính năng theo giờ Việt Nam. Sửa lịch hôm nay có thể tăng hoặc giảm số dư. Các ngày trước được chốt ở lần đồng bộ đầu tiên sau khi hết ngày.
 
-Khi cài máy chủ mới, chạy [backend/focus.sql](backend/focus.sql) một lần sau [backend/supabase.sql](backend/supabase.sql). Chạy `npm test` để kiểm tra bộ đếm. Để thử quy tắc thưởng và phân quyền trên cơ sở dữ liệu tạm, cài `@electric-sql/pglite` cục bộ rồi chạy `node tests/focus-db.mjs`.
+Khi cài máy chủ mới, chạy [backend/focus.sql](backend/focus.sql) sau [backend/supabase.sql](backend/supabase.sql). Nếu đã có ví coin phiên bản trước, chạy lại riêng [backend/focus.sql](backend/focus.sql) để bổ sung Pomodoro và giữ số dư hiện tại. Chạy `npm test` để kiểm tra bộ đếm. Để thử quy tắc thưởng và phân quyền trên cơ sở dữ liệu tạm, cài `@electric-sql/pglite` cục bộ rồi chạy `node tests/focus-db.mjs`.
 
 ## Sử dụng
 

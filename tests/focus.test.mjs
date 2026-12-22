@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { displayClock, projectFocus, productive, spentText } from '../src/focus.ts'
+import { chime, compose, rate } from '../src/lofi.ts'
+import { restTime, displayClock, projectFocus, productive, spentText } from '../src/focus.ts'
 
 const min = 60000
 const base = {
@@ -51,4 +52,28 @@ test('Clock rounds seconds up until zero. Totals only show completed minutes.', 
   assert.equal(displayClock(180 * min), '180:00')
   assert.equal(spentText(1), 'Dưới 1 phút')
   assert.equal(spentText(90 * min + 4000), '1 giờ 30 phút')
+})
+
+test('Pomodoro rests on server time, without another 5 minutes of focus credit', () => {
+  const session = { ...base, mode: 'done', pomodoro: true, breakUntil: base.server + 3 * min, left: 0 }
+  assert.equal(restTime(session, 0), 3 * min)
+  assert.equal(restTime(session, 2 * min), min)
+  assert.equal(restTime(session, 4 * min), 0)
+  assert.equal(restTime({ ...session, pomodoro: false }, 0), 0)
+  assert.equal(restTime({ ...session, mode: 'paused' }, 0), 0)
+  assert.equal(projectFocus(session, 4 * min).focus, 0)
+  assert.equal(projectFocus(session, 4 * min).progress, 55 * min)
+})
+test('Lo-fi loops cleanly and each two-note bell has its own contour', () => {
+  const music = compose()
+  assert.ok(music.length > rate * 100)
+  assert.ok(Math.abs(music[0] - music[music.length - 1]) < 0.01)
+  const complete = chime(false),
+    rest = chime(true)
+  assert.notDeepEqual(complete, rest)
+  for (const pcm of [music, complete, rest]) {
+    assert.ok(pcm.every((v) => Number.isFinite(v) && Math.abs(v) < 1))
+    assert.ok(pcm.some((v) => v > 0.1))
+    assert.ok(Math.abs(pcm.at(-1)) < 0.01)
+  }
 })

@@ -1,8 +1,10 @@
-export type FocusAction = 'sync' | 'start' | 'pause' | 'resume' | 'stop' | 'dismiss'
+export type FocusAction = 'sync' | 'start' | 'pomodoro' | 'pause' | 'resume' | 'stop' | 'dismiss'
 export type Wallet = {
   rev: number
   stale: boolean
   mode: 'idle' | 'running' | 'paused' | 'done'
+  pomodoro: boolean
+  breakUntil: number | null
   minutes: number
   left: number
   today: number
@@ -11,6 +13,11 @@ export type Wallet = {
   working: boolean
   server: number
   next: number
+}
+export const breakMs = 300000
+export function restTime(w: Wallet, elapsed: number) {
+  if (!w.pomodoro || w.mode !== 'done' || !w.breakUntil) return 0
+  return Math.max(0, Math.min(breakMs, w.breakUntil - w.server - Math.max(0, elapsed)))
 }
 export const hourMs = 3600000
 export const productive = (kind: number) => kind === 0 || kind === 2

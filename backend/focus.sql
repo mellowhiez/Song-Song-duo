@@ -1,5 +1,6 @@
--- Run once after supabase.sql. Amounts are milliseconds. No writes to calendar or Auth.
-create table duo_private.focus_wallets (
+-- Install after supabase.sql. Safe to reapply for the Pomodoro upgrade.
+-- Amounts are milliseconds. No writes to calendar or Auth.
+create table if not exists duo_private.focus_wallets (
   slot text primary key check (slot in ('a','b')),
   since date not null,
   bank bigint not null default 0 check (bank>=0),
@@ -11,14 +12,18 @@ create table duo_private.focus_wallets (
   started timestamptz,
   check ((mode='running')=(started is not null))
 );
+alter table duo_private.focus_wallets
+  add column if not exists pomodoro boolean not null default false,
+  add column if not exists break_until timestamptz;
 alter table duo_private.focus_wallets enable row level security;
 revoke all on duo_private.focus_wallets from public,anon,authenticated,service_role;
 insert into duo_private.focus_wallets(slot,since)
-  select slot,(now() at time zone 'Asia/Ho_Chi_Minh')::date from public.duo_books where slot in ('a','b');
+  select slot,(now() at time zone 'Asia/Ho_Chi_Minh')::date from public.duo_books where slot in ('a','b')
+  on conflict (slot) do nothing;
 
 -- Merge overlapping productive appointments. Include yesterday's night work and
 -- match repetition and exceptions against the start date, not the second morning.
-create function duo_private.work_time(p_slot text, p_day date, p_today date)
+create or replace function duo_private.work_time(p_slot text, p_day date, p_today date)
 returns tstzmultirange language sql stable security invoker set search_path='' as $$
   with tasks as (
     select item as e from public.duo_books b
@@ -42,7 +47,7 @@ returns tstzmultirange language sql stable security invoker set search_path='' a
 $$;
 revoke all on function duo_private.work_time(text,date,date) from public,anon,authenticated,service_role;
 
-create function duo_private.span_ms(p_ranges tstzmultirange)
+create or replace function duo_private.span_ms(p_ranges tstzmultirange)
 returns bigint language sql immutable security invoker set search_path='' as $$
  select coalesce(sum(extract(epoch from (upper(x)-lower(x)))*1000),0)::bigint
  from unnest(p_ranges) x
@@ -50,7 +55,7 @@ $$;
 revoke all on function duo_private.span_ms(tstzmultirange) from public,anon,authenticated,service_role;
 
 -- One serialized clock per member. Only the server can supply timestamps and balances.
-create function duo_private.focus_action(p_action text,p_minutes integer,p_rev bigint)
+create or replace function duo_private.focus_action(p_action text,p_minutes integer,p_rev bigint)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
   who text := duo_private.verified_slot();
@@ -78,17 +83,25 @@ begin
   today:=(stamp at time zone 'Asia/Ho_Chi_Minh')::date;
   midnight:=today::timestamp at time zone 'Asia/Ho_Chi_Minh';
   first_day:=w.since::timestamp at time zone 'Asia/Ho_Chi_Minh';
-  if p_action is null or p_action not in ('sync','start','pause','resume','stop','dismiss') then
+  if p_action is null or p_action not in ('sync','start','pomodoro','pause','resume','stop','dismiss') then
     raise exception 'Unknown action';
   end if;
   if p_action='start' and (p_minutes is null or p_minutes not between 1 and 180) then
     raise exception 'Invalid duration';
+  end if;
+  if p_action='pomodoro' and p_minutes is distinct from 25 then
+    raise exception 'Pomodoro requires 25 minutes';
   end if;
   stale:=p_action<>'sync' and p_rev is distinct from w.rev;
   if w.mode='running' then
     elapsed:=least(w.left_ms,greatest(0,extract(epoch from (stamp-w.started))*1000))::integer;
     if elapsed>=w.left_ms or (not stale and p_action in ('pause','stop')) then
       w.spans:=w.spans+tstzmultirange(tstzrange(w.started,w.started+elapsed*interval '1 millisecond','[)'));
+      -- Anchor rest to the actual finish even if both browsers were closed.
+      -- Only the focus interval above enters the ledger.
+      if w.pomodoro and elapsed=w.left_ms then
+        w.break_until:=w.started + elapsed*interval '1 millisecond' + interval '5 minutes';
+      end if;
       w.started:=null;
       w.left_ms:=w.left_ms-elapsed;
       w.mode:=case when w.left_ms=0 then 'done' else 'paused' end;
@@ -97,7 +110,9 @@ begin
     end if;
   end if;
   if not stale then
-    if p_action='start' and w.mode in ('idle','done') then
+    if p_action in ('start','pomodoro') and w.mode in ('idle','done') then
+      w.pomodoro:=(p_action='pomodoro');
+      w.break_until:=null;
       w.minutes:=p_minutes;
       w.started:=stamp;
       w.left_ms:=p_minutes*60000;
@@ -108,7 +123,7 @@ begin
       w.mode:='running';
       changed:=true;
     elsif (p_action='stop' and w.mode='paused') or (p_action='dismiss' and w.mode='done') then
-      w.mode:='idle'; w.left_ms:=0;
+      w.mode:='idle'; w.left_ms:=0; w.pomodoro:=false; w.break_until:=null;
       changed:=true;
     end if;
   end if;
@@ -131,7 +146,8 @@ begin
   end if;
   if changed then
     update duo_private.focus_wallets set since=w.since,bank=w.bank,spans=w.spans,rev=w.rev,
-      mode=w.mode,minutes=w.minutes,left_ms=w.left_ms,started=w.started where slot=who;
+      mode=w.mode,minutes=w.minutes,left_ms=w.left_ms,started=w.started,
+      pomodoro=w.pomodoro,break_until=w.break_until where slot=who;
   end if;
   today_window:=tstzmultirange(tstzrange(midnight,stamp,'[)'));
   focus_ms:=duo_private.span_ms(focused*today_window);
@@ -140,6 +156,7 @@ begin
   select min(case when lower(r)>stamp then lower(r) else upper(r) end)
     into until_change from unnest(work) r where upper(r)>stamp;
   return jsonb_build_object('rev',w.rev,'stale',stale,'mode',w.mode,'minutes',w.minutes,
+    'pomodoro',w.pomodoro,'breakUntil',(extract(epoch from w.break_until)*1000)::bigint,
     'left',remaining,'server', (extract(epoch from stamp)*1000)::bigint,
     'today',today_ms,'focus',focus_ms,'total',w.bank+today_ms,
     'working',work @> stamp,'next',(extract(epoch from least(until_change,midnight+interval '1 day'))*1000)::bigint);
@@ -148,7 +165,7 @@ $$;
 revoke all on function duo_private.focus_action(text,integer,bigint) from public,anon,authenticated,service_role;
 grant execute on function duo_private.focus_action(text,integer,bigint) to authenticated;
 
-create function public.duo_focus(p_action text default 'sync',p_minutes integer default null,p_rev bigint default null)
+create or replace function public.duo_focus(p_action text default 'sync',p_minutes integer default null,p_rev bigint default null)
 returns jsonb language sql security invoker set search_path='' as $$
  select duo_private.focus_action(p_action,p_minutes,p_rev)
 $$;

@@ -83,13 +83,11 @@
 }
 .focusSheet {
   --violet: #5c4ad5;
-  --mat: #dee8ff;
   --glow: #f3f2ff;
   --focusInk: #4c40ad;
 }
 [data-theme='dark'] .focusSheet {
   --glow: #2e2b48;
-  --mat: #514870;
   --focusInk: #cdc3ff;
 }
 .focusSheet .sheetMain {
@@ -108,31 +106,6 @@
   overflow: hidden;
   isolation: isolate;
   flex: none;
-}
-.focusScene {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(170deg, #bfb5fb, #f8d4b0 90%);
-}
-[data-theme='dark'] .focusScene {
-  background: linear-gradient(170deg, #3a386c, #79648e 90%);
-}
-.focusScene::before {
-  content: '';
-  position: absolute;
-  inset: 72% -14% -10%;
-  background: var(--mat);
-  border-radius: 50% 52% 0 0 / 28% 34% 0 0;
-}
-.focusScene .mochiArt {
-  position: relative;
-  --mat: transparent;
-  width: 100%;
-  height: clamp(130px, 23dvh, 212px);
-  display: block;
-}
-.focusHero.paused .focusScene * {
-  animation-play-state: paused;
 }
 .timerFace {
   position: relative;
@@ -463,9 +436,6 @@
   .pairSheet.focusSheet .sheetMain {
     gap: 9px;
   }
-  .focusScene .mochiArt {
-    height: 128px;
-  }
   .timerFace {
     padding-block: 10px;
   }
@@ -477,5 +447,185 @@
   }
   .focusTotals {
     margin-top: 11px;
+  }
+}
+
+.pixelStudio {
+  width: 100%;
+  aspect-ratio: 2;
+  position: relative;
+  background: #f2b6b2 center/100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+.pixelStudio canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.focusHero.rest {
+  background: var(--greenBG);
+  --focusInk: var(--meadow);
+}
+.focusHero.rest .timeTrack i {
+  background: #43af89;
+}
+.pairSheet.focusSheet .sheetMain {
+  gap: 11px;
+}
+.focusSheet .timerFace {
+  padding: 10px 18px 13px;
+  gap: 2px;
+}
+.focusSheet .clockDigits {
+  font-size: clamp(2.65rem, 6.85dvh, 3.7rem);
+}
+.timerModes,
+.studioAudio,
+.roundInfo,
+.timerModes button,
+.studioAudio button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.timerModes {
+  border-radius: 14px;
+  padding: 4px;
+  background: var(--light);
+  gap: 2px;
+  margin-bottom: 9px;
+}
+.timerModes button,
+.studioAudio button {
+  height: 37px;
+  padding: 0 10px;
+  border-radius: 11px;
+  font-weight: 620;
+  font-size: 0.84rem;
+  color: var(--muted);
+  white-space: nowrap;
+  transition:
+    background 0.22s,
+    color 0.22s,
+    box-shadow 0.22s;
+}
+.timerModes button {
+  flex: 1;
+}
+.timerModes button:last-child {
+  flex: 1.24;
+}
+.timerModes button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--focusInk);
+  box-shadow: 0 1px 6px #291f6521;
+}
+.roundInfo {
+  height: 40px;
+  font-size: 0.86rem;
+  color: var(--meadow);
+  font-weight: 600;
+}
+.roundInfo b {
+  color: var(--focusInk);
+  font-weight: 620;
+}
+.roundInfo span {
+  color: var(--muted);
+  margin: 0 4px;
+}
+.studioAudio {
+  gap: 14px;
+}
+.studioAudio input {
+  flex: 1;
+  width: 80px;
+  min-width: 0;
+  accent-color: var(--violet);
+  height: 32px;
+  cursor: pointer;
+}
+.studioAudio input:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.studioAudio button {
+  background: var(--light);
+  min-width: 89px;
+}
+.studioAudio button[aria-pressed='true'] {
+  background: var(--glow);
+  box-shadow: inset 0 0 0 1px #8c7dd779;
+  color: var(--focusInk);
+}
+.studioAudio .studioBell[aria-pressed='true'] {
+  color: var(--meadow);
+  background: var(--greenBG);
+  box-shadow: inset 0 0 0 1px #57a98a60;
+}
+.unlockSound {
+  font-size: 0.84rem;
+  color: var(--focusInk);
+  font-weight: 620;
+  padding: 6px;
+}
+@media (max-height: 800px) {
+  .pairSheet.focusSheet .sheetMain {
+    gap: 9px;
+  }
+  .focusSheet .timerFace {
+    padding-block: 8px;
+  }
+  .focusSheet .clockDigits {
+    font-size: 2.85rem;
+  }
+  .pairSheet.focusSheet .sheetHead {
+    padding-block: 12px;
+  }
+  .pairSheet.focusSheet .sheetFoot {
+    padding-block: 10px max(10px, env(safe-area-inset-bottom));
+  }
+  .focusTotals {
+    margin-top: 9px;
+  }
+  .focusWallet {
+    padding: 11px 13px;
+  }
+}
+@media (max-width: 360px) {
+  .timerModes button,
+  .studioAudio button {
+    font-size: 0.78rem;
+    padding: 0 6px;
+    gap: 5px;
+  }
+  .studioAudio button {
+    min-width: 78px;
+  }
+  .studioAudio {
+    gap: 9px;
+  }
+  .roundInfo {
+    font-size: 0.78rem;
+    gap: 4px;
+  }
+  .focusSheet .focusActions button {
+    font-size: 0.85rem;
+  }
+  .pairSheet.focusSheet .sheetMain {
+    gap: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focusHero *,
+  .focusLink *,
+  .studioAudio *,
+  .timerModes *,
+  .focusWallet * {
+    animation: none !important;
+    transition: none !important;
   }
 }
