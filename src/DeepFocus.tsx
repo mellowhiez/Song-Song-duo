@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { createPortal } from 'react-dom'
 import {
   BriefcaseBusiness,
+  BookHeart,
   BookOpen,
   ChevronRight,
   History,
@@ -38,6 +39,7 @@ import {
   type FocusAction,
   type Wallet,
 } from './focus.ts'
+import type { DailyState } from './daily.ts'
 import './focus.css'
 
 function Coin() {
@@ -150,7 +152,11 @@ export function DeepFocus({
   counterTarget,
   showCoins,
   walletOpen,
+  daily,
+  onFocusChange,
 }: {
+  daily?: DailyState
+  onFocusChange: () => void
   api: TogetherAPI
   visible: boolean
   open: () => void
@@ -164,12 +170,16 @@ export function DeepFocus({
     wallet: w,
     received,
     rest,
-    current,
+    current: timed,
     earned,
     error,
     busy,
     act,
   } = useWallet(api, visible || walletOpen, version)
+  const current = timed && { ...timed, coins: timed.coins + (daily?.total ?? 0) }
+  useEffect(() => {
+    if (w?.rev !== undefined) onFocusChange()
+  }, [w?.rev, onFocusChange])
   const sound = useFocusSound(api.scope, w, received, visible)
   const [pomo, selectPomo] = useState(false)
   const resting = rest > 0
@@ -261,7 +271,7 @@ export function DeepFocus({
                   <b>{current.coins.toLocaleString('vi-VN')}</b> coin
                 </div>
                 <div className="nextCoin">
-                  <span>Coin tiếp theo</span>
+                  <span>Coin từ thời gian</span>
                   <b>{Math.floor(track / 60000)}/60 phút</b>
                 </div>
                 <div
@@ -307,8 +317,19 @@ export function DeepFocus({
                     <b>{earned.combined} coin</b>
                   </div>
                 )}
+                <div className="earningRow">
+                  <span className="sourceIcon">
+                    <BookHeart size={18} />
+                  </span>
+                  <div>
+                    <strong>Nhật ký</strong>
+                    <small>{daily ? daily.entries + ' ngày đã viết' : 'Đang chờ đồng bộ'}</small>
+                  </div>
+                  <b>{daily?.total.toLocaleString('vi-VN') ?? '–'} coin</b>
+                </div>
               </section>
               <div className="walletExplain">
+                <p>Nhật ký được tính riêng, tối đa 5 coin mỗi ngày.</p>
                 <p>Cứ đủ 60 phút được 1 coin. Phút lẻ cộng dồn qua các ngày.</p>
                 <p>Thời gian trùng chỉ tính một lần, ưu tiên Đi làm, rồi Học tập, sau cùng là Deep Focus.</p>
               </div>

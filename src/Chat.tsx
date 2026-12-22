@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState, useRef, type FormEvent } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import {
+  Headphones,
   ArrowDown,
   ArrowUp,
   Check,
@@ -18,7 +19,16 @@ import { Avatar, Dialog } from './ui.tsx'
 import { other, pageSize, type Letter, type Overview, type TogetherAPI } from './together.ts'
 import { newPairCode, openVault, seal, unseal, type Vault, type Envelope } from './chatCrypto.ts'
 
+function FocusNotice({ name }: { name: string }) {
+  return (
+    <div className="focusNotice" role="status">
+      <Headphones size={16} />
+      {name} đang Deep Focus
+    </div>
+  )
+}
 type Props = {
+  peerFocused: boolean
   api: TogetherAPI
   s: State
   info: Overview
@@ -37,7 +47,7 @@ export function Chat(props: Props) {
   if (props.vault) return <Conversation {...props} vault={props.vault} />
   return <Pairing {...props} />
 }
-function Pairing({ info, api, s, close, refresh, unlock, offline, notice }: Props) {
+function Pairing({ peerFocused, info, api, s, close, refresh, unlock, offline, notice }: Props) {
   const [code, setCode] = useState(''),
     [input, setInput] = useState('')
   const [remember, rememberOnDevice] = useState(true)
@@ -90,6 +100,7 @@ function Pairing({ info, api, s, close, refresh, unlock, offline, notice }: Prop
   const peer = s[other(info.me)].name
   return (
     <Dialog className="pairSheet pairGate" title="Tin nhắn" close={close} locked={pending}>
+      {peerFocused && <FocusNotice name={peer} />}
       <form className="pairForm" autoComplete="off" onSubmit={submit}>
         <div className="pairEmblem">
           <Avatar book={s.a} />
@@ -201,6 +212,7 @@ function merge(old: Bubble[], fresh: Bubble[]) {
   return [...list.values()].sort((a, b) => a.seq - b.seq)
 }
 function Conversation({
+  peerFocused,
   s,
   api,
   info,
@@ -415,6 +427,7 @@ function Conversation({
         </form>
       }
     >
+      {peerFocused && <FocusNotice name={peer.name} />}
       <div className="securityInfo">
         <button onClick={() => showDetails((v) => !v)} aria-expanded={security}>
           <LockKeyhole size={13} />

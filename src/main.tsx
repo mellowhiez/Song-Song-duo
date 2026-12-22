@@ -2,6 +2,8 @@ import { useEffect, useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { motion, AnimatePresence, MotionConfig } from 'motion/react'
 import {
+  BookHeart,
+  Headphones,
   CalendarHeart,
   ChevronLeft,
   ChevronRight,
@@ -67,10 +69,15 @@ import { PasswordSheet } from './PasswordForm.tsx'
 import './passwords.css'
 import './overview.css'
 import './shared.css'
+import { other } from './together.ts'
+import { useDaily } from './useDaily.ts'
+import { Journal } from './Journal.tsx'
+import './journal.css'
 const periodKey = 'ss:calendar-period:' + location.pathname
 type View =
   | 'focus'
   | 'coins'
+  | 'journal'
   | 'password'
   | 'backup'
   | 'notifications'
@@ -163,6 +170,7 @@ function App() {
     [paused, pause] = useState(false),
     [online, network] = useState(navigator.onLine),
     [ready, ok] = useState(false)
+  const daily = useDaily(data && !error && me !== 'demo' ? provider?.pair : undefined, clock.day)
   const [opening, setOpening] = useState(false)
   const [period, showPeriod] = useState<Period>(() => {
     try {
@@ -435,7 +443,20 @@ function App() {
   }
   const agenda = hits(s, clock.day).filter((h) => h.end > clock.minutes)
   const inProgress = agenda.filter((h) => h.start <= clock.minutes)
-  const statusRow = (
+  const focusing = daily.active.length === 2 ? 'Cả hai' : daily.active.length ? s[daily.active[0]].name : ''
+  const statusRow = focusing ? (
+    <button
+      className="sharedStatus focusing"
+      aria-label={focusing + ' đang Deep Focus · Lịch chung hôm nay'}
+      onClick={() => open('status')}
+    >
+      <Headphones size={19} />
+      <span role="status">
+        <strong>{focusing}</strong>Đang Deep Focus
+      </span>
+      <ChevronRight size={15} />
+    </button>
+  ) : (
     <button className="sharedStatus" onClick={() => open('status')} aria-label="Lịch chung hôm nay">
       <CalendarHeart size={20} />
       <strong>Lịch chung</strong>
@@ -527,6 +548,8 @@ function App() {
       key={provider.pair.scope}
       api={provider.pair}
       visible={modal === 'focus'}
+      daily={daily.data}
+      onFocusChange={daily.refresh}
       walletOpen={modal === 'coins'}
       counterTarget={mobile ? counterTarget : null}
       showCoins={() => open('coins')}
@@ -544,8 +567,27 @@ function App() {
         onClick={() => open('free')}
       >
         <CalendarHeart size={19} />
-        <span>Tìm giờ rảnh</span>
+        <span>{mobile && provider.pair ? 'Giờ rảnh' : 'Tìm giờ rảnh'}</span>
       </button>
+      {provider.pair && me !== 'demo' && (
+        <button
+          className="soft journalLink"
+          aria-label="Nhật ký hằng ngày"
+          title={daily.data?.reward ? 'Đã viết nhật ký hôm nay' : 'Nhật ký hằng ngày'}
+          onClick={() => open('journal')}
+        >
+          <BookHeart size={19} />
+          <span>Nhật ký</span>
+          {daily.data &&
+            (daily.data.reward ? (
+              <i className="logDone">
+                <Check size={11} strokeWidth={3} />
+              </i>
+            ) : (
+              <i className="newDot" />
+            ))}
+        </button>
+      )}
       {mobile && focusPanel}
       <button className="primary addBtn" onClick={() => add()} aria-label="Thêm lịch">
         <Plus size={20} />
@@ -569,6 +611,7 @@ function App() {
                 s={s}
                 api={provider.pair}
                 me={me}
+                peerFocused={daily.active.includes(other(me))}
                 day={clock.day}
                 target={modal || target === 'test' ? null : target}
                 routed={routed}
@@ -708,6 +751,16 @@ function App() {
           </div>
         )}
       </main>
+      {modal === 'journal' && provider.pair && me !== 'demo' && (
+        <Journal
+          key={provider.pair.scope}
+          api={provider.pair}
+          me={me}
+          today={daily.data?.today ?? clock.day}
+          accept={daily.accept}
+          close={close}
+        />
+      )}
       {modal === 'add' && form && (
         <Editor
           key={rerender}
@@ -808,7 +861,13 @@ function App() {
           }
         >
           <div className="currentList">
-            {!inProgress.length && <p className="currentFree">Hai bạn đang cùng rảnh.</p>}
+            {focusing && (
+              <div className="focusNotice" role="status">
+                <Headphones size={17} />
+                {focusing} đang Deep Focus
+              </div>
+            )}
+            {!focusing && !inProgress.length && <p className="currentFree">Hai bạn đang cùng rảnh.</p>}
             {agenda.length === 0 && <p className="muted small">Hôm nay không còn lịch nào.</p>}
             {agenda.map((h, i) => (
               <div key={h.lane + ':' + h.e.id + ':' + h.day}>

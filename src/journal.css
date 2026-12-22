@@ -1,0 +1,479 @@
+.app,
+.logSheet,
+.pairSheet {
+  --inkViolet: #5f46ad;
+  --lilac: #f3effe;
+}
+[data-theme='dark'] :is(.app, .logSheet, .pairSheet) {
+  --inkViolet: #cbbafe;
+  --lilac: #302b4a;
+}
+.actions .journalLink {
+  position: relative;
+  color: var(--inkViolet);
+  background: var(--lilac);
+  border: none;
+  box-shadow: none;
+}
+.journalLink .newDot {
+  right: 2px;
+  top: 0;
+}
+.logDone {
+  position: absolute;
+  right: -1px;
+  top: -3px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #2b8b69;
+  color: white;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--surface);
+  animation: coinAppear 0.35s ease-out;
+}
+.sharedStatus.focusing {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.sharedStatus.focusing span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  color: var(--inkViolet);
+  font-size: 0.74rem;
+  line-height: 1.25;
+  padding: 0;
+  min-width: 0;
+}
+.sharedStatus.focusing strong {
+  color: var(--text);
+  font-size: 0.87rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: min(34vw, 160px);
+}
+.sharedStatus.focusing svg:first-child,
+.focusNotice svg {
+  color: var(--inkViolet);
+  animation: focusBreathe 2.3s infinite ease-in-out;
+}
+.focusNotice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 12px;
+  background: var(--lilac, #8061df18);
+  color: var(--inkViolet, var(--todayText));
+  font-weight: 600;
+  font-size: 0.82rem;
+  padding: 8px 12px;
+  animation: openPaper 0.32s ease-out;
+}
+.focusNotice svg {
+  flex: none;
+}
+.logSheet.pairSheet {
+  width: min(530px, calc(100% - 22px));
+}
+.logSheet .sheetHead {
+  padding-bottom: 9px;
+}
+.logSheet .sheetMain {
+  gap: 12px;
+}
+.logSheet .sheetFoot {
+  gap: 8px;
+  padding-block: 12px max(14px, env(safe-area-inset-bottom));
+}
+.logSheet .sheetFoot button {
+  font-size: 0.88rem;
+}
+.logSheet .sheetFoot .logReset {
+  padding: 0 4px;
+  color: var(--todayText);
+}
+.logSheet .sheetFoot .primary {
+  min-width: 90px;
+  background: #634ec1;
+  color: #fff;
+  box-shadow: none;
+}
+.logStatus,
+.logNav,
+.logByline,
+.logCount,
+.logLoading,
+.logPrize,
+.logSteps {
+  display: flex;
+  align-items: center;
+}
+.logStatus {
+  color: var(--muted);
+  gap: 6px;
+  font-size: 0.81rem;
+  margin-right: auto;
+}
+.logLoading {
+  min-height: 40dvh;
+  gap: 12px;
+  justify-content: center;
+  flex-direction: column;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.logNav {
+  gap: 4px;
+  padding-bottom: 8px;
+}
+.logNav strong {
+  font-size: 0.92rem;
+  letter-spacing: -0.02em;
+  flex: 1;
+  text-align: center;
+  font-weight: 630;
+}
+.logNav button,
+.logByline button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--muted);
+  border-radius: 50%;
+}
+.logNav .logToday {
+  width: auto;
+  border-radius: 10px;
+  padding: 0 8px;
+  font-size: 0.78rem;
+  color: var(--inkViolet);
+  background: var(--lilac);
+}
+.logWeek {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+.logWeek button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  color: var(--muted);
+  padding: 7px 0 4px;
+  gap: 2px;
+  font-size: 0.69rem;
+  transition:
+    background 0.22s,
+    color 0.22s;
+}
+.logWeek strong {
+  font-size: 1rem;
+  color: var(--text);
+  font-weight: 630;
+}
+.logWeek button i {
+  height: 12px;
+}
+.logWeek button[aria-current] {
+  background: var(--lilac);
+}
+.logWeek button[aria-pressed='true'] {
+  background: #6653c1;
+  color: white;
+  box-shadow: 0 5px 13px #5948ae24;
+}
+.logWeek button[aria-pressed='true'] strong {
+  color: inherit;
+}
+.logWeek svg {
+  color: var(--meadow);
+  animation: coinAppear 0.3s ease-out;
+}
+.logWeek [aria-pressed='true'] svg {
+  color: white;
+}
+.logPaper {
+  padding: 10px 17px 13px;
+  border: 1px solid color-mix(in srgb, var(--inkViolet) 17%, var(--surface));
+  border-radius: 21px;
+  animation: openPaper 0.35s ease-out;
+  background: linear-gradient(
+    162deg,
+    color-mix(in srgb, var(--lilac) 62%, var(--surface)),
+    var(--surface) 62%
+  );
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+.logPaper:focus-within {
+  box-shadow: 0 0 0 3px var(--lilac);
+  border-color: color-mix(in srgb, var(--inkViolet) 52%, var(--surface));
+}
+.logByline {
+  height: 34px;
+  gap: 6px;
+  color: var(--inkViolet);
+  font-size: 0.77rem;
+  font-weight: 590;
+}
+.logByline button {
+  margin-left: auto;
+  margin-right: -6px;
+}
+.logPaper textarea {
+  display: block;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  box-shadow: none;
+  color: var(--text);
+  padding: 0;
+  width: 100%;
+  resize: none;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 30px;
+  height: clamp(150px, 28dvh, 290px);
+  background: repeating-linear-gradient(
+    transparent 0px,
+    transparent 29px,
+    color-mix(in srgb, var(--inkViolet) 12%, transparent) 29px,
+    color-mix(in srgb, var(--inkViolet) 12%, transparent) 30px
+  );
+  caret-color: var(--inkViolet);
+  scrollbar-width: thin;
+}
+.logPaper textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.86;
+}
+.logCount {
+  margin-top: 8px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  justify-content: flex-end;
+  gap: 7px;
+}
+.logCount span {
+  margin-right: auto;
+  color: var(--red);
+}
+.logPrize {
+  gap: 8px 13px;
+  flex-wrap: wrap;
+  border-radius: 17px;
+  background: #fff5df;
+  color: #844816;
+  padding: 13px 16px;
+}
+[data-theme='dark'] .logPrize {
+  background: #432f24;
+  color: #ffdb9a;
+}
+.logPrize .goldPaw {
+  width: 29px;
+  height: 29px;
+  animation: logCoin 0.5s cubic-bezier(0.18, 0.9, 0.3, 1.2);
+}
+.logPrize > div:first-of-type {
+  flex: 1;
+}
+.logPrize strong,
+.logPrize small {
+  display: block;
+}
+.logPrize strong {
+  font-size: 0.92rem;
+  font-weight: 680;
+}
+.logPrize small {
+  font-size: 0.77rem;
+  margin-top: 2px;
+}
+.logSteps {
+  width: 100%;
+  gap: 4px;
+  margin-top: 4px;
+}
+.logSteps i {
+  overflow: hidden;
+  height: 6px;
+  border-radius: 8px;
+  flex: 1;
+  background: #d4862e36;
+}
+.logSteps b {
+  display: block;
+  height: 100%;
+  background: linear-gradient(100deg, #ec9324, #ffc641);
+  transform-origin: left;
+  transition: transform 0.4s ease;
+}
+.logHint,
+.logIssue {
+  font-size: 0.77rem;
+  line-height: 1.47;
+  color: var(--muted);
+}
+.logIssue {
+  color: var(--red);
+}
+.logIssue summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.logIssue details p {
+  color: var(--text);
+  max-height: 96px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+@keyframes openPaper {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes logCoin {
+  from {
+    transform: translateY(6px) rotate(-90deg) scale(0.65);
+  }
+  50% {
+    transform: translateY(-4px) rotate(12deg) scale(1.12);
+  }
+}
+@media (hover: hover) {
+  .logWeek button:not(:disabled, [aria-pressed='true']):hover,
+  .logNav button:not(:disabled):hover {
+    background: var(--lilac);
+  }
+  .logByline button:hover {
+    color: var(--red);
+    background: var(--redbg);
+  }
+}
+@media (min-width: 980px) and (max-width: 1180px) {
+  .toolsRow .journalLink span {
+    display: none;
+  }
+  .toolsRow .journalLink {
+    width: 43px;
+    padding: 0;
+  }
+}
+@media (max-width: 979px) {
+  .actions:has(.journalLink) :is(.findBtn, .journalLink, .focusLink) {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    padding: 2px;
+    height: 52px;
+    gap: 3px;
+    border-radius: 17px;
+    font-size: 0.75rem;
+    line-height: 1.1;
+  }
+  .actions:has(.journalLink) :is(.findBtn, .focusLink, .journalLink) > svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+  }
+  .actions:has(.journalLink) .addBtn {
+    flex: none;
+    padding: 0;
+  }
+  .journalLink .newDot {
+    top: 4px;
+    right: 5px;
+  }
+  .logDone {
+    top: 1px;
+    right: 2px;
+  }
+}
+@media (max-width: 525px) {
+  .logSheet.pairSheet {
+    width: 100%;
+  }
+  .logSheet .sheetMain {
+    padding-inline: 15px;
+  }
+  .logSheet .sheetFoot {
+    padding-inline: 15px;
+  }
+  .logPaper {
+    padding-inline: 13px;
+  }
+  .logWeek {
+    gap: 3px;
+  }
+  .logSheet .sheetFoot button {
+    padding-inline: 12px;
+    font-size: 0.83rem;
+  }
+  .logSheet .sheetFoot .primary {
+    min-width: 70px;
+  }
+}
+@media (max-width: 375px) {
+  .logSheet .sheetHead h2 {
+    font-size: 1.12rem;
+  }
+  .logNav strong {
+    font-size: 0.79rem;
+  }
+  .logSheet .sheetFoot:has(.logReset) .logStatus {
+    display: none;
+  }
+  .logSheet .sheetFoot:has(.logReset) button {
+    margin-inline: auto;
+  }
+  .logWeek button {
+    padding-block: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logSheet *,
+  .logDone,
+  .focusNotice,
+  .focusNotice svg,
+  .sharedStatus.focusing svg:first-child {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.logByline .logPrivacy,
+.logByline .logPrivacy:hover {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  margin: 0;
+  color: var(--inkViolet);
+  background: none;
+}
+.logPrivacy svg:last-child {
+  transition: transform 0.2s ease;
+}
+.logPrivacy[aria-expanded='true'] svg:last-child {
+  transform: rotate(90deg);
+}
+.logExplanation {
+  font-size: 0.79rem;
+  line-height: 1.5;
+  color: var(--muted);
+  padding: 2px 0 10px;
+}
+.chatSheet .focusNotice {
+  margin: 3px 19px 9px;
+}
+.logPaper textarea {
+  background-attachment: local;
+}

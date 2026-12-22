@@ -15,12 +15,14 @@ export function Together({
   api,
   day,
   target,
+  peerFocused,
   routed,
 }: {
   s: State
   me: Person
   api: TogetherAPI
   day: string
+  peerFocused: boolean
   target: 'chat' | 'pet' | null
   routed: () => void
 }) {
@@ -189,6 +191,7 @@ export function Together({
       )}
       {show === 'chat' && info && vault !== undefined && (
         <Chat
+          peerFocused={peerFocused}
           api={api}
           s={s}
           info={info}

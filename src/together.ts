@@ -1,3 +1,4 @@
+import type { DailyState, DayEntry } from './daily.ts'
 import type { FocusAction, Wallet } from './focus.ts'
 import { notifications } from './notifications.ts'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -21,6 +22,36 @@ export function together(db: SupabaseClient, scope: string) {
   return {
     scope,
     alerts: notifications(db, scope),
+    async daily(): Promise<DailyState> {
+      const { data, error } = await db.rpc('duo_daily_state').abortSignal(AbortSignal.timeout(12000))
+      if (error || !data?.clocks || !Number.isFinite(data.server) || !Number.isFinite(data.total))
+        throw Error('daily')
+      return data
+    },
+    async journal(
+      slot: Person,
+      day: string | null = null,
+      body: string | null = null,
+      rev: number | null = null,
+    ): Promise<DayEntry> {
+      const { data, error } = await db
+        .rpc('duo_journal', { p_slot: slot, p_day: day, p_body: body, p_rev: rev })
+        .abortSignal(AbortSignal.timeout(12000))
+      if (error || !data?.summary || typeof data.body !== 'string' || !Array.isArray(data.marked))
+        throw Error('journal')
+      return data
+    },
+    watchFocus(wake: () => void) {
+      const channel = db
+        .channel('paired-focus')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'duo_focus_status' }, () => wake())
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') wake()
+        })
+      return () => {
+        void db.removeChannel(channel)
+      }
+    },
     async focus(action: FocusAction, minutes: number | null, revision: number | null): Promise<Wallet> {
       const { data, error } = await db
         .rpc('duo_focus', { p_action: action, p_minutes: minutes, p_rev: revision })
