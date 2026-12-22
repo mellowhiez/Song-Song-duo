@@ -34,7 +34,7 @@ test('Calendar grids have only complete Monday to Sunday rows, even in leap year
   assert.equal(monthGrid('2027-02-04').length, 28)
   assert.equal(monthGrid('2026-11-12').length, 42)
 })
-test('New month starts with the correct recurring overnight segment, shared events and lane filter', () => {
+test('New month combines recurring overnight segments with shared and individual events', () => {
   const s = empty(),
     first = monthGrid('2027-02-15')[0]
   s.a.entries.push(entry('2027-01-01', 1380, 1860, { days: [6], title: 'Ngủ' }))
@@ -48,8 +48,8 @@ test('New month starts with the correct recurring overnight segment, shared even
     ],
   )
   assert.deepEqual(
-    hits(s, first, 'b').map((h) => h.lane),
-    ['both'],
+    hits(s, first).map((h) => h.lane),
+    ['a', 'both'],
   )
   s.b.entries.push(entry(first, 600, 660, { title: 'Học' }))
   const preview = monthPreview(hits(s, first), 2)

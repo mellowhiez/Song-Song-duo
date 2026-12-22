@@ -10,7 +10,6 @@ import {
   validBook,
   lanes,
 } from './engine.ts'
-export type Mode = 'demo' | 'supabase' | 'firebase'
 export type Viewer = Person | 'demo'
 export type Provider = {
   passwords?: import('./passwords.ts').PasswordAPI
@@ -28,13 +27,13 @@ export type Provider = {
 export const mode = import.meta.env.VITE_PROVIDER || 'demo'
 export const authFail = 'Tài khoản chưa được mời hoặc dịch vụ đăng nhập chưa sẵn sàng.'
 export const stale = 'Lịch vừa thay đổi trên thiết bị khác. Vui lòng mở lại để sửa.'
-export const storageKey = 'song-song:demo:v1:' + location.pathname
+const storageKey = 'song-song:demo:v1:' + location.pathname
 export function check(data: State) {
   if (!lanes.every((k) => validBook(data[k])))
     throw Error('Không đọc được lịch này. Hãy kiểm tra dữ liệu gốc.')
   return data
 }
-export function demoProvider(): Provider {
+function demoProvider(): Provider {
   const load = () => {
     const raw = localStorage.getItem(storageKey)
     if (raw) return check(JSON.parse(raw))

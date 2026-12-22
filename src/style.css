@@ -393,13 +393,6 @@ h1 {
   margin-right: 6px;
   vertical-align: 1px;
 }
-.toolsRow > .seg {
-  max-width: 295px;
-}
-.toolsRow > .seg button {
-  min-width: 70px;
-  flex: auto;
-}
 .barBottom {
   gap: 24px;
   min-height: 47px;
@@ -1371,10 +1364,6 @@ input::-webkit-calendar-picker-indicator {
   .toolsRow,
   .when {
     gap: 14px;
-  }
-  .toolsRow > .seg button {
-    min-width: 59px;
-    padding: 0 11px;
   }
   .actions {
     gap: 8px;

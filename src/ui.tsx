@@ -19,7 +19,7 @@ import {
   Flower2,
   Smile,
 } from 'lucide-react'
-import { type Book, type Lane } from './engine.ts'
+import type { Book } from './engine.ts'
 export const icons = [
   BriefcaseBusiness,
   Dumbbell,
@@ -128,7 +128,4 @@ export function Dialog({
 export type Css = CSSProperties & Record<'--hour' | '--num', string | number>
 export function Dot({ book }: { book: Book }) {
   return <span className={'bullet tone-' + book.color} />
-}
-export function label(lane: Lane, b: Book) {
-  return lane === 'both' ? 'Lịch chung' : b.name
 }

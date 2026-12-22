@@ -1,10 +1,10 @@
 import { type Segment, monday, pad, shift, wd } from './engine.ts'
 export type Period = 'day' | 'week' | 'month'
 
-export function monthStart(day: string) {
+function monthStart(day: string) {
   return day.slice(0, 7) + '-01'
 }
-export function monthEnd(day: string) {
+function monthEnd(day: string) {
   return shift(monthStart(shift(monthStart(day), 32)), -1)
 }
 // Monday-first grid with adjacent days included only to complete the two outer weeks.

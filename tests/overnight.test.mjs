@@ -34,7 +34,11 @@ test('One 23–07 entry persists and the two visible parts map to Sunday', () =>
   assert.equal(durationText(clockEnd(1425, 370) - 1425), '6 giờ 25 phút')
   assert.deepEqual(hits(s, day(0)), [{ e, lane: 'a', day: day(0), start: 1380, end: 1440, morning: false }])
   assert.deepEqual(hits(s, day(1)), [{ e, lane: 'a', day: day(0), start: 0, end: 420, morning: true }])
-  assert.equal(hits(s, day(1), 'b').length, 0)
+  s.b.entries.push(entry(day(1), 360, 480, { title: 'Học' }))
+  assert.deepEqual(
+    hits(s, day(1)).map((h) => h.lane),
+    ['a', 'b'],
+  )
   assert.equal(hits(s, day(2)).length, 0)
 })
 test('Clock times can be entered in either order and midnight creates no phantom block', () => {

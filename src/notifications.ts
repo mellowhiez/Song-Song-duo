@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 export type AlertChoice = { chat: boolean; reminder: boolean; minute: number }
-export type Delivery = 'waiting' | 'accepted' | 'failed' | 'skipped' | null
+type Delivery = 'waiting' | 'accepted' | 'failed' | 'skipped' | null
 type ServerState = AlertChoice & { active: boolean; key: string; test: Delivery }
 export type DeviceState = {
   active: boolean

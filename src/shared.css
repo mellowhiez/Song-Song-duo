@@ -434,3 +434,45 @@
     transition: none;
   }
 }
+
+/* Shared mobile toolbar */
+@media (max-width: 979px) {
+  .actions.paired {
+    gap: 8px;
+  }
+  .actions.paired :is(.findBtn, .journalLink, .cashLink, .focusLink) {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    padding: 2px;
+    height: 52px;
+    gap: 3px;
+    border-radius: 17px;
+    font-size: 0.75rem;
+    line-height: 1.1;
+  }
+  .actions.paired :is(.findBtn, .journalLink, .cashLink, .focusLink) > svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+  }
+  .actions.paired .addBtn {
+    flex: none;
+    padding: 0;
+  }
+}
+@media (max-width: 389px) {
+  .actions.paired {
+    gap: 5px;
+  }
+  .actions.paired :is(.findBtn, .journalLink, .cashLink, .focusLink) {
+    font-size: 0.69rem;
+    letter-spacing: -0.025em;
+    border-radius: 15px;
+  }
+  .actions.paired .addBtn {
+    width: 42px;
+    height: 42px;
+  }
+}

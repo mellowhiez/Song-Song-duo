@@ -1,10 +1,9 @@
-import type { DailyState, DayEntry } from './daily.ts'
+import { journalLength, journalReward, type DailyState, type DayEntry } from './daily.ts'
 import type { FocusAction, Wallet } from './focus.ts'
 import { notifications } from './notifications.ts'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Person } from './engine.ts'
 import { sealJournal, unsealJournal, type Vault, type Envelope } from './chatCrypto.ts'
-import { journalLength, journalReward } from './daily.ts'
 import type { CashDay, CashChange } from './cash.ts'
 export type Overview = {
   today: string
@@ -116,7 +115,7 @@ export function together(db: SupabaseClient, scope: string) {
     watchFocus(wake: () => void) {
       const channel = db
         .channel('paired-focus')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'duo_focus_status' }, () => wake())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'duo_focus_status' }, wake)
         .subscribe((status) => {
           if (status === 'SUBSCRIBED') wake()
         })
@@ -165,14 +164,12 @@ export function together(db: SupabaseClient, scope: string) {
       if (r.error || !r.data) throw Error('send')
       return r.data
     },
-    listen(wake: (message?: Letter) => void) {
+    listen(wake: () => void) {
       const channel = db
         .channel('pair-activity')
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'duo_checkins' }, () => wake())
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'duo_chat_room' }, () => wake())
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'duo_messages' }, (event) =>
-          wake(event.new as Letter),
-        )
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'duo_checkins' }, wake)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'duo_chat_room' }, wake)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'duo_messages' }, wake)
         .subscribe((status) => {
           if (status === 'SUBSCRIBED') wake()
         })

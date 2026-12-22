@@ -347,45 +347,8 @@
   .focusLink .deepWord {
     display: none;
   }
-  .actions:has(.focusLink) {
-    gap: 8px;
-  }
-  .actions .focusLink {
-    flex: 0.97;
-    height: 49px;
-    min-width: 0;
-    padding: 0 8px;
-    gap: 5px;
-    font-size: 0.87rem;
-  }
-  .actions:has(.focusLink) .findBtn {
-    padding: 0 8px;
-    font-size: 0.86rem;
-    gap: 6px;
-    min-width: 0;
-  }
 }
 @media (max-width: 370px) {
-  .actions:has(.focusLink) {
-    gap: 6px;
-  }
-  .actions:has(.focusLink) .addBtn {
-    width: 44px;
-    height: 44px;
-    padding: 0;
-  }
-  .actions:has(.focusLink) .findBtn,
-  .actions .focusLink {
-    font-size: 0.79rem;
-    padding: 0 4px;
-    height: 44px;
-  }
-  .actions:has(.focusLink) .findBtn svg {
-    display: none;
-  }
-  .actions .focusLink:not(.live, .complete) > svg {
-    display: none;
-  }
   .pairSheet.focusSheet .sheetMain {
     padding-inline: 13px;
   }

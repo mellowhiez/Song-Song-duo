@@ -39,8 +39,8 @@ export const people: Person[] = ['a', 'b']
 export const pad = (n: number) => String(n).padStart(2, '0')
 export const fmt = (m: number) => pad(Math.floor(m / 60)) + ':' + pad(m % 60)
 export const toMins = (v: string) => (v ? Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5)) : NaN)
-export const newId = () => crypto.randomUUID()
-export const dateKey = (time: number) => new Date(time).toISOString().slice(0, 10)
+const newId = () => crypto.randomUUID()
+const dateKey = (time: number) => new Date(time).toISOString().slice(0, 10)
 export function vnNow(ts = Date.now()) {
   const t = ts + 7 * 3600000
   return { day: dateKey(t), minutes: Math.floor(t / 60000) % 1440 }
@@ -119,7 +119,7 @@ export function example(day: string): State {
   add('both', 'Đi dạo', 5, 18, 19.5, [6], false)
   return s
 }
-export function happens(e: Entry, d: string) {
+function happens(e: Entry, d: string) {
   return !e.days.length
     ? e.date === d
     : d >= e.date && (!e.until || d <= e.until) && e.days.includes(wd(d)) && !e.skip.includes(d)
@@ -141,11 +141,10 @@ export function visiblePart(slot: TimeSlot, day: string) {
   if (day === slot.day) return { start: slot.start, end: Math.min(slot.end, 1440), morning: false }
   if (slot.end > 1440 && day === shift(slot.day, 1)) return { start: 0, end: slot.end - 1440, morning: true }
 }
-export function hits(s: State, d: string, view: Lane = 'both'): Segment[] {
+export function hits(s: State, d: string): Segment[] {
   const result: Segment[] = []
   const previous = shift(d, -1)
   for (const lane of lanes) {
-    if (view !== 'both' && lane !== 'both' && lane !== view) continue
     for (const e of s[lane].entries) {
       if (e.end > 1440 && happens(e, previous))
         result.push({ e, day: previous, lane, start: 0, end: e.end - 1440, morning: true })

@@ -546,10 +546,12 @@ function App() {
       </button>
     </div>
   )
-  const focusPanel = provider.pair && me !== 'demo' && (
+  const { pair } = provider
+  const paired = pair && me !== 'demo'
+  const focusPanel = paired && (
     <DeepFocus
-      key={provider.pair.scope}
-      api={provider.pair}
+      key={pair.scope}
+      api={pair}
       visible={modal === 'focus'}
       daily={daily.data}
       onFocusChange={daily.refresh}
@@ -562,7 +564,7 @@ function App() {
     />
   )
   const actions = (
-    <div className="actions">
+    <div className={paired ? 'actions paired' : 'actions'}>
       <button
         className="soft findBtn"
         aria-label="Tìm giờ rảnh"
@@ -570,32 +572,37 @@ function App() {
         onClick={() => open('free')}
       >
         <CalendarHeart size={19} />
-        <span>{mobile && provider.pair ? 'Giờ rảnh' : 'Tìm giờ rảnh'}</span>
+        <span>{mobile && paired ? 'Giờ rảnh' : 'Tìm giờ rảnh'}</span>
       </button>
-      {provider.pair && me !== 'demo' && (
-        <button
-          className="soft journalLink"
-          aria-label="Nhật ký hằng ngày"
-          title={daily.data?.reward ? 'Đã viết nhật ký hôm nay' : 'Nhật ký hằng ngày'}
-          onClick={() => open('journal')}
-        >
-          <BookHeart size={19} />
-          <span>Nhật ký</span>
-          {daily.data &&
-            (daily.data.reward ? (
-              <i className="logDone">
-                <Check size={11} strokeWidth={3} />
-              </i>
-            ) : (
-              <i className="newDot" />
-            ))}
-        </button>
-      )}
-      {provider.pair && me !== 'demo' && (
-        <button className="soft cashLink" aria-label="Chi tiêu" title="Chi tiêu" onClick={() => open('cash')}>
-          <Wallet size={19} />
-          <span>Chi tiêu</span>
-        </button>
+      {paired && (
+        <>
+          <button
+            className="soft journalLink"
+            aria-label="Nhật ký hằng ngày"
+            title={daily.data?.reward ? 'Đã viết nhật ký hôm nay' : 'Nhật ký hằng ngày'}
+            onClick={() => open('journal')}
+          >
+            <BookHeart size={19} />
+            <span>Nhật ký</span>
+            {daily.data &&
+              (daily.data.reward ? (
+                <i className="logDone">
+                  <Check size={11} strokeWidth={3} />
+                </i>
+              ) : (
+                <i className="newDot" />
+              ))}
+          </button>
+          <button
+            className="soft cashLink"
+            aria-label="Chi tiêu"
+            title="Chi tiêu"
+            onClick={() => open('cash')}
+          >
+            <Wallet size={19} />
+            <span>Chi tiêu</span>
+          </button>
+        </>
       )}
       {mobile && focusPanel}
       <button className="primary addBtn" onClick={() => add()} aria-label="Thêm lịch">
@@ -612,13 +619,13 @@ function App() {
         <div className="wrap top">
           <Brand />
           {!mobile && statusRow}
-          <div className={'tools' + (provider.pair ? ' paired' : '')}>
+          <div className={paired ? 'tools paired' : 'tools'}>
             {!mobile && focusPanel}
-            {provider.pair && me !== 'demo' && (
+            {paired && (
               <Together
-                key={provider.pair.scope}
+                key={pair.scope}
                 s={s}
-                api={provider.pair}
+                api={pair}
                 me={me}
                 peerFocused={daily.active.includes(other(me))}
                 journal={modal === 'journal'}
@@ -764,9 +771,7 @@ function App() {
           </div>
         )}
       </main>
-      {modal === 'cash' && provider.pair && me !== 'demo' && (
-        <Cash api={provider.pair} key={provider.pair.scope} me={me} close={close} />
-      )}
+      {modal === 'cash' && paired && <Cash api={pair} key={pair.scope} me={me} close={close} />}
       {modal === 'add' && form && (
         <Editor
           key={rerender}
@@ -790,8 +795,8 @@ function App() {
           }
         />
       )}
-      {modal === 'notifications' && provider.pair && (
-        <NotificationSettings api={provider.pair.alerts} close={close} back={() => open('settings')} />
+      {modal === 'notifications' && pair && (
+        <NotificationSettings api={pair.alerts} close={close} back={() => open('settings')} />
       )}
       {(modal === 'password' || modal === 'backup') && provider.passwords && (
         <PasswordSheet
@@ -804,7 +809,7 @@ function App() {
       {modal === 'settings' && (
         <Settings
           account={provider.passwords ? (page) => open(page) : undefined}
-          alerts={provider.pair ? () => open('notifications') : undefined}
+          alerts={pair ? () => open('notifications') : undefined}
           s={s}
           me={me}
           save={save}

@@ -287,13 +287,6 @@
   .when h1 {
     font-size: clamp(1.32rem, 1.88vw, 2rem);
   }
-  .toolsRow > .seg {
-    max-width: clamp(195px, 18vw, 277px);
-  }
-  .toolsRow > .seg button {
-    padding-inline: 10px;
-    min-width: 60px;
-  }
   .ovEntry {
     row-gap: 5px;
   }
@@ -316,9 +309,6 @@
   .toolsRow .findBtn {
     width: 43px;
     padding: 0;
-  }
-  .toolsRow > .seg button {
-    padding-inline: 7px;
   }
   .period-week .when .title h1 {
     font-size: 1.27rem;
