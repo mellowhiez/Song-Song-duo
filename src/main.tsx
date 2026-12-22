@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { motion, AnimatePresence, MotionConfig } from 'motion/react'
 import {
+  Wallet,
   BookHeart,
   Headphones,
   CalendarHeart,
@@ -71,13 +72,15 @@ import './overview.css'
 import './shared.css'
 import { other } from './together.ts'
 import { useDaily } from './useDaily.ts'
-import { Journal } from './Journal.tsx'
+import { Cash } from './Cash.tsx'
+import './cash.css'
 import './journal.css'
 const periodKey = 'ss:calendar-period:' + location.pathname
 type View =
   | 'focus'
   | 'coins'
   | 'journal'
+  | 'cash'
   | 'password'
   | 'backup'
   | 'notifications'
@@ -588,6 +591,12 @@ function App() {
             ))}
         </button>
       )}
+      {provider.pair && me !== 'demo' && (
+        <button className="soft cashLink" aria-label="Chi tiêu" title="Chi tiêu" onClick={() => open('cash')}>
+          <Wallet size={19} />
+          <span>Chi tiêu</span>
+        </button>
+      )}
       {mobile && focusPanel}
       <button className="primary addBtn" onClick={() => add()} aria-label="Thêm lịch">
         <Plus size={20} />
@@ -612,6 +621,10 @@ function App() {
                 api={provider.pair}
                 me={me}
                 peerFocused={daily.active.includes(other(me))}
+                journal={modal === 'journal'}
+                accept={daily.accept}
+                closeJournal={close}
+                today={daily.data?.today ?? clock.day}
                 day={clock.day}
                 target={modal || target === 'test' ? null : target}
                 routed={routed}
@@ -751,15 +764,8 @@ function App() {
           </div>
         )}
       </main>
-      {modal === 'journal' && provider.pair && me !== 'demo' && (
-        <Journal
-          key={provider.pair.scope}
-          api={provider.pair}
-          me={me}
-          today={daily.data?.today ?? clock.day}
-          accept={daily.accept}
-          close={close}
-        />
+      {modal === 'cash' && provider.pair && me !== 'demo' && (
+        <Cash api={provider.pair} key={provider.pair.scope} me={me} close={close} />
       )}
       {modal === 'add' && form && (
         <Editor

@@ -11,8 +11,9 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react'
-import { pretty, week, wd, shift, weekdays, short, type Person } from './engine.ts'
-import { Dialog } from './ui.tsx'
+import { pretty, week, wd, shift, weekdays, short, type Person, type State } from './engine.ts'
+import type { Vault } from './chatCrypto.ts'
+import { Dialog, Seg } from './ui.tsx'
 import type { TogetherAPI } from './together.ts'
 import { journalLength, journalReward, type DailyState, type DayEntry } from './daily.ts'
 
@@ -28,13 +29,19 @@ const prompts = [
 
 type Props = {
   api: TogetherAPI
+  s: State
+  vault: Vault
+  notice: string
   me: Person
   today: string
   accept: (summary: DailyState) => void
   close: () => void
 }
 
-export function Journal({ api, me, today, accept, close }: Props) {
+export function Journal({ api, me, today, accept, close, s, vault, notice }: Props) {
+  const [author, choose] = useState<Person>(me)
+  const mine = author === me
+  const peer = me === 'a' ? 'b' : 'a'
   const [request, select] = useState<{ day: string | null }>({ day: null })
   const [doc, setDoc] = useState<DayEntry>()
   const [draft, write] = useState('')
@@ -59,15 +66,20 @@ export function Journal({ api, me, today, accept, close }: Props) {
     setDoc(undefined)
     replace('')
     api
-      .journal(me, request.day)
+      .journal(vault, author, request.day)
       .then((entry) => {
         if (!current) return
         accept(entry.summary)
         setDoc(entry)
         replace(entry.body)
       })
-      .catch(() => {
-        if (current) warn('Chưa mở được nhật ký. Kiểm tra kết nối rồi thử lại nhé.')
+      .catch((err) => {
+        if (current)
+          warn(
+            err?.message === 'journal-decrypt'
+              ? 'Không thể xác thực bài viết. Hãy kiểm tra khóa chat hoặc thử lại.'
+              : 'Chưa mở được nhật ký. Kiểm tra kết nối rồi thử lại nhé.',
+          )
       })
       .finally(() => {
         if (current) load(false)
@@ -75,10 +87,43 @@ export function Journal({ api, me, today, accept, close }: Props) {
     return () => {
       current = false
     }
-  }, [api, me, request, accept])
+  }, [api, author, request, accept, vault])
+
+  // Update a read-only page without touching any draft in the author's editor.
+  useEffect(() => {
+    if (mine || !doc) return
+    let live = true
+    const day = doc.day
+    const update = () => {
+      if (document.hidden) return
+      void api
+        .journal(vault, author, day)
+        .then((next) => {
+          if (!live) return
+          accept(next.summary)
+          if (next.rev > doc.rev) {
+            setDoc(next)
+            replace(next.body)
+          }
+          warn('')
+        })
+        .catch(() => {
+          if (live) warn('Chưa cập nhật được nhật ký. Hãy mở lại khi có mạng.')
+        })
+    }
+    const poll = window.setInterval(update, 15000)
+    window.addEventListener('online', update)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      live = false
+      clearInterval(poll)
+      window.removeEventListener('online', update)
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [api, mine, doc, author, vault, accept])
 
   const dirty = !!doc && draft !== doc.body
-  const editable = doc?.day === today
+  const editable = mine && doc?.day === today
   const count = journalLength(draft)
   const coins = journalReward(count)
   const blank = dirty && !count
@@ -97,7 +142,7 @@ export function Journal({ api, me, today, accept, close }: Props) {
     removeLock(body === '')
     warn('')
     try {
-      const result = await api.journal(me, doc.day, body, doc.rev)
+      const result = await api.journal(vault, me, doc.day, body, doc.rev)
       accept(result.summary)
       setDoc(result)
       flag(result.conflict)
@@ -141,7 +186,7 @@ export function Journal({ api, me, today, accept, close }: Props) {
     warn('')
     flag(false)
   }
-  async function leave(destination?: string | null) {
+  async function leave(destination?: string | null, who: Person = author) {
     if (busy.current) return
     if (dirty) {
       if (!canSave || issue) {
@@ -149,26 +194,37 @@ export function Journal({ api, me, today, accept, close }: Props) {
       } else if (!(await persist(draft))) return
     }
     if (destination === undefined) close()
-    else select({ day: destination })
+    else {
+      setDoc(undefined)
+      load(true)
+      choose(who)
+      select({ day: destination })
+    }
   }
   function remove() {
     if (window.confirm('Xóa bài hôm nay và trừ ' + doc?.reward + ' coin nhật ký khỏi ví?')) void persist('')
   }
   const days = week(doc?.day ?? today)
   const title = doc
-    ? (editable ? 'Hôm nay' : weekdays[wd(doc.day)]) + ' · ' + pretty(doc.day) + '/' + doc.day.slice(0, 4)
+    ? (doc.day === today ? 'Hôm nay' : weekdays[wd(doc.day)]) +
+      ' · ' +
+      pretty(doc.day) +
+      '/' +
+      doc.day.slice(0, 4)
     : ''
-  const state = saving
-    ? 'Đang lưu…'
-    : issue
-      ? 'Chưa lưu'
-      : dirty
-        ? 'Bản nháp'
-        : doc?.reward
-          ? 'Đã lưu'
-          : editable
-            ? 'Tự động lưu'
-            : 'Chỉ đọc'
+  const state = !mine
+    ? 'Chỉ đọc'
+    : saving
+      ? 'Đang lưu…'
+      : issue
+        ? 'Chưa lưu'
+        : dirty
+          ? 'Bản nháp'
+          : doc?.reward
+            ? 'Đã lưu'
+            : editable
+              ? 'Tự động lưu'
+              : 'Chỉ đọc'
   const retry = () => select({ ...request })
 
   return (
@@ -213,6 +269,20 @@ export function Journal({ api, me, today, accept, close }: Props) {
         )
       }
     >
+      <div className="journalAuthors">
+        <Seg
+          id="journal-author"
+          value={author}
+          onChange={(v: Person) => {
+            if (!locked && v !== author) void leave(doc?.day ?? request.day, v)
+          }}
+          options={[
+            [me, 'Bài của tôi'],
+            [peer, 'Bài của ' + s[peer].name],
+          ]}
+        />
+      </div>
+      {notice && <p className="logIssue">{notice}</p>}
       {loading ? (
         <div className="logLoading">
           <LoaderCircle size={21} className="spin" />
@@ -238,7 +308,7 @@ export function Journal({ api, me, today, accept, close }: Props) {
                 <ChevronLeft size={18} />
               </button>
               <strong>{title}</strong>
-              {!editable && (
+              {doc.day !== today && (
                 <button className="logToday" disabled={locked} onClick={() => void leave(null)}>
                   Hôm nay
                 </button>
@@ -273,11 +343,11 @@ export function Journal({ api, me, today, accept, close }: Props) {
               ))}
             </div>
           </div>
-          <div className="logPaper" key={doc.day}>
+          <div className="logPaper" key={author + doc.day}>
             <div className="logByline">
               <button className="logPrivacy" aria-expanded={privacy} onClick={() => explain(!privacy)}>
                 <LockKeyhole size={14} />
-                Nhật ký riêng của bạn
+                Mã hóa đầu cuối · Cả hai cùng đọc
                 <ChevronRight size={13} />
               </button>
               {editable && doc.reward > 0 && (
@@ -293,13 +363,17 @@ export function Journal({ api, me, today, accept, close }: Props) {
             </div>
             {privacy && (
               <p className="logExplanation">
-                Người kia không xem được nhật ký của bạn trong ứng dụng. Nhật ký được lưu trên máy chủ để tính
-                coin và chưa mã hóa đầu cuối. Quản trị viên cơ sở dữ liệu có thể đọc nội dung.
+                Chat và nhật ký dùng chung mã ghép đôi. Thiết bị mã hóa bài trước khi lưu. Máy chủ biết người
+                viết, ngày viết và mức coin. Chỉ người viết được sửa và xóa bài hôm nay.
               </p>
             )}
             <textarea
               aria-label="Nội dung nhật ký"
-              placeholder={editable ? prompts[wd(doc.day)] : 'Bạn chưa viết nhật ký vào ngày này.'}
+              placeholder={
+                editable
+                  ? prompts[wd(doc.day)]
+                  : (mine ? 'Bạn' : s[author].name) + ' chưa viết nhật ký vào ngày này.'
+              }
               readOnly={!editable || deleting}
               maxLength={12000}
               spellCheck={false}
@@ -314,10 +388,12 @@ export function Journal({ api, me, today, accept, close }: Props) {
                 warn('')
               }}
             />
-            <div className="logCount">
-              {draft.length >= 11500 && <span>{12000 - draft.length} ký tự còn lại</span>}
-              {count.toLocaleString('vi-VN')} ký tự tính thưởng
-            </div>
+            {mine && (
+              <div className="logCount">
+                {draft.length >= 11500 && <span>{12000 - draft.length} ký tự còn lại</span>}
+                {count.toLocaleString('vi-VN')} ký tự tính thưởng
+              </div>
+            )}
           </div>
           {issue && (
             <div className="logIssue" role="alert">
@@ -335,41 +411,49 @@ export function Journal({ api, me, today, accept, close }: Props) {
               Hãy viết vài chữ để lưu.{doc.reward ? ' Dùng nút thùng rác nếu bạn muốn xóa bài.' : ''}
             </p>
           )}
-          <div className="logPrize">
-            <span className="goldPaw" aria-hidden="true" key={coins}>
-              <PawPrint size={16} fill="currentColor" strokeWidth={1} />
-            </span>
-            <div>
-              <strong>
-                {dirty ? 'Dự kiến' : coins ? 'Đã nhận' : 'Thưởng nhật ký'} · {coins} coin
-              </strong>
-              <small>
-                {!editable
-                  ? 'Nhật ký ngày trước chỉ có thể xem lại.'
-                  : coins === 5
-                    ? 'Đã đạt mức tối đa hôm nay!'
-                    : count
-                      ? 'Thêm ' + (200 - (count % 200)) + ' ký tự để nhận coin tiếp theo.'
-                      : 'Viết dòng đầu tiên để nhận 1 coin.'}
-              </small>
-            </div>
-            <div className="logSteps" aria-hidden="true">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <i key={n}>
-                  <b
-                    style={{
-                      transform:
-                        'scaleX(' + (n <= coins ? 1 : n === coins + 1 ? (count % 200) / 200 : 0) + ')',
-                    }}
-                  />
-                </i>
-              ))}
-            </div>
-          </div>
-          <p className="logHint">
-            Mỗi ngày một bài. Cứ thêm 200 ký tự được 1 coin, tối đa 5 coin/ngày. Không tính khoảng trắng. Sửa
-            bài sẽ tính lại thưởng.
-          </p>
+          {mine ? (
+            <>
+              <div className="logPrize">
+                <span className="goldPaw" aria-hidden="true" key={coins}>
+                  <PawPrint size={16} fill="currentColor" strokeWidth={1} />
+                </span>
+                <div>
+                  <strong>
+                    {dirty ? 'Dự kiến' : coins ? 'Đã nhận' : 'Thưởng nhật ký'} · {coins} coin
+                  </strong>
+                  <small>
+                    {!editable
+                      ? 'Nhật ký ngày trước chỉ có thể xem lại.'
+                      : coins === 5
+                        ? 'Đã đạt mức tối đa hôm nay!'
+                        : count
+                          ? 'Thêm ' + (200 - (count % 200)) + ' ký tự để nhận coin tiếp theo.'
+                          : 'Viết dòng đầu tiên để nhận 1 coin.'}
+                  </small>
+                </div>
+                <div className="logSteps" aria-hidden="true">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <i key={n}>
+                      <b
+                        style={{
+                          transform:
+                            'scaleX(' + (n <= coins ? 1 : n === coins + 1 ? (count % 200) / 200 : 0) + ')',
+                        }}
+                      />
+                    </i>
+                  ))}
+                </div>
+              </div>
+              <p className="logHint">
+                Mỗi ngày một bài. Cứ thêm 200 ký tự được 1 coin, tối đa 5 coin/ngày. Không tính khoảng trắng.
+                Sửa bài sẽ tính lại thưởng.
+              </p>
+            </>
+          ) : (
+            <p className="logHint">
+              Bài của {s[author].name} · Bạn chỉ có thể đọc. Coin được cộng cho người viết.
+            </p>
+          )}
         </>
       )}
     </Dialog>

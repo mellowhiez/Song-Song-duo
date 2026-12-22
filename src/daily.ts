@@ -20,7 +20,7 @@ export type DayEntry = {
   summary: DailyState
 }
 
-// Keep the preview in sync with duo_private.journal_reward in backend/daily.sql.
+// Compute length on-device. Only the reward tier accompanies the encrypted packet.
 export function journalLength(body: string) {
   return Array.from(
     body

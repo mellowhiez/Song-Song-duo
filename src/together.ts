@@ -3,7 +3,9 @@ import type { FocusAction, Wallet } from './focus.ts'
 import { notifications } from './notifications.ts'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Person } from './engine.ts'
-import type { Envelope } from './chatCrypto.ts'
+import { sealJournal, unsealJournal, type Vault, type Envelope } from './chatCrypto.ts'
+import { journalLength, journalReward } from './daily.ts'
+import type { CashDay, CashChange } from './cash.ts'
 export type Overview = {
   today: string
   me: Person
@@ -29,16 +31,75 @@ export function together(db: SupabaseClient, scope: string) {
       return data
     },
     async journal(
-      slot: Person,
+      vault: Vault,
+      author: Person,
       day: string | null = null,
       body: string | null = null,
       rev: number | null = null,
     ): Promise<DayEntry> {
+      let packet = null
+      if (body !== null) {
+        if (!day || rev === null) throw Error('journal revision')
+        const reward = journalReward(journalLength(body))
+        if (body && !reward) throw Error('blank')
+        packet =
+          body === ''
+            ? { remove: true }
+            : { ...(await sealJournal(vault, author, day, rev + 1, body)), reward }
+      }
       const { data, error } = await db
-        .rpc('duo_journal', { p_slot: slot, p_day: day, p_body: body, p_rev: rev })
+        .rpc('duo_shared_journal', {
+          p_author: author,
+          p_room: vault.fingerprint,
+          p_day: day,
+          p_packet: packet,
+          p_rev: rev,
+        })
         .abortSignal(AbortSignal.timeout(12000))
-      if (error || !data?.summary || typeof data.body !== 'string' || !Array.isArray(data.marked))
+      if (
+        error ||
+        !data?.summary ||
+        data.author !== author ||
+        data.day !== (day ?? data.today) ||
+        !Array.isArray(data.marked)
+      )
         throw Error('journal')
+      let plain = ''
+      try {
+        if (data.sealed !== null || data.nonce !== null || data.reward !== 0) {
+          plain = await unsealJournal(vault, author, data.day, data.rev, data.nonce, data.sealed)
+          if (!plain || journalReward(journalLength(plain)) !== data.reward) throw Error()
+        }
+      } catch {
+        throw Error('journal-decrypt')
+      }
+      return {
+        day: data.day,
+        today: data.today,
+        body: plain,
+        rev: data.rev,
+        marked: data.marked,
+        reward: data.reward,
+        summary: data.summary,
+        conflict: data.conflict && body !== plain,
+      }
+    },
+    async cash(
+      slot: Person,
+      day: string | null = null,
+      change: CashChange | null = null,
+      rev: number | null = null,
+    ): Promise<CashDay> {
+      const { data, error } = await db
+        .rpc('duo_cash_day', { p_slot: slot, p_day: day, p_change: change, p_rev: rev })
+        .abortSignal(AbortSignal.timeout(12000))
+      if (
+        error ||
+        !Array.isArray(data?.rows) ||
+        !Number.isSafeInteger(data.rev) ||
+        data.day !== (day ?? data.today)
+      )
+        throw Error('cash')
       return data
     },
     watchFocus(wake: () => void) {

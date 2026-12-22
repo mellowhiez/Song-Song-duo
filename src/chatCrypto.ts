@@ -55,6 +55,59 @@ export async function unseal(vault: Vault, row: Envelope) {
   return new TextDecoder('utf-8', { fatal: true }).decode(plain)
 }
 
+// Reuse the existing non-extractable chat key. Domain separation and the
+// expected author/day/revision keep a journal packet bound to its context.
+function journalParams(
+  vault: Vault,
+  author: Person,
+  day: string,
+  revision: number,
+  iv: Uint8Array<ArrayBuffer>,
+) {
+  if (
+    iv.length !== 12 ||
+    !['a', 'b'].includes(author) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+    !Number.isSafeInteger(revision) ||
+    revision < 1
+  )
+    throw Error('journal context')
+  return {
+    name: 'AES-GCM',
+    iv,
+    tagLength: 128,
+    additionalData: encoder.encode(
+      ['song-song', 'journal', 'v1', vault.fingerprint, author, day, revision].join(':'),
+    ),
+  }
+}
+export async function sealJournal(vault: Vault, author: Person, day: string, revision: number, text: string) {
+  if (!text || text.length > 12000) throw Error('journal length')
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const bytes = await crypto.subtle.encrypt(
+    journalParams(vault, author, day, revision, iv),
+    vault.key,
+    encoder.encode(text),
+  )
+  return { nonce: encode(iv), sealed: encode(new Uint8Array(bytes)) }
+}
+export async function unsealJournal(
+  vault: Vault,
+  author: Person,
+  day: string,
+  revision: number,
+  nonce: string,
+  sealed: string,
+) {
+  if (sealed.length > 64024 || nonce.length !== 16) throw Error('journal size')
+  const bytes = await crypto.subtle.decrypt(
+    journalParams(vault, author, day, revision, decode(nonce)),
+    vault.key,
+    decode(sealed),
+  )
+  return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+}
+
 // A remembered key is a non-extractable CryptoKey scoped to this account and
 // origin. Neither the pairing string nor the message history goes into storage.
 export function deviceVault(scope: string, change?: Vault | null): Promise<Vault | undefined> {

@@ -8,6 +8,8 @@ import { deviceVault, type Vault } from './chatCrypto.ts'
 import { CatBadge } from './Mochi.tsx'
 import { Streak } from './Streak.tsx'
 import { Chat } from './Chat.tsx'
+import { Journal } from './Journal.tsx'
+import type { DailyState } from './daily.ts'
 
 export function Together({
   s,
@@ -16,6 +18,10 @@ export function Together({
   day,
   target,
   peerFocused,
+  journal,
+  accept,
+  closeJournal,
+  today,
   routed,
 }: {
   s: State
@@ -23,6 +29,10 @@ export function Together({
   api: TogetherAPI
   day: string
   peerFocused: boolean
+  journal: boolean
+  accept: (data: DailyState) => void
+  today: string
+  closeJournal: () => void
   target: 'chat' | 'pet' | null
   routed: () => void
 }) {
@@ -143,7 +153,7 @@ export function Together({
   const mine = info?.[me].includes(info.today),
     unread = (info?.last_peer ?? 0) > seen
   const live = info && info.room === vault?.fingerprint ? vault : null
-  const close = () => open(null)
+  const close = journal ? closeJournal : () => open(null)
   return (
     <>
       <button
@@ -168,8 +178,24 @@ export function Together({
         <MessageCircle size={20} />
         {unread && <motion.i className="newDot" initial={{ scale: 0 }} animate={{ scale: 1 }} />}
       </button>
-      {show && (!info || (show === 'chat' && vault === undefined)) && (
-        <Dialog className="pairSheet" close={close} title={show === 'pet' ? 'Chuỗi chung' : 'Tin nhắn'}>
+      {journal && live && (
+        <Journal
+          api={api}
+          vault={live}
+          me={me}
+          s={s}
+          today={today}
+          accept={accept}
+          close={close}
+          notice={keyNotice}
+        />
+      )}
+      {(show || journal) && (!info || ((show === 'chat' || journal) && vault === undefined)) && (
+        <Dialog
+          className="pairSheet"
+          close={close}
+          title={journal ? 'Nhật ký hằng ngày' : show === 'pet' ? 'Chuỗi chung' : 'Tin nhắn'}
+        >
           {offline ? (
             <>
               <p>Tạm thời chưa kết nối được. Lịch của hai bạn vẫn được giữ nguyên.</p>
@@ -189,8 +215,9 @@ export function Together({
       {show === 'pet' && info && (
         <Streak s={s} info={info} close={close} checkIn={onCheck} offline={offline} />
       )}
-      {show === 'chat' && info && vault !== undefined && (
+      {(show === 'chat' || (journal && !live)) && info && vault !== undefined && (
         <Chat
+          journal={journal}
           peerFocused={peerFocused}
           api={api}
           s={s}

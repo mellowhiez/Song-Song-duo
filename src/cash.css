@@ -1,0 +1,510 @@
+.journalAuthors .seg {
+  width: 100%;
+  min-height: 40px;
+}
+.journalAuthors .seg button {
+  min-width: 0;
+  flex: 1;
+}
+.journalAuthors .seg button span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.logSheet .logPaper .logByline .logPrivacy {
+  font-size: 0.75rem;
+  gap: 4px;
+}
+.logSheet .logPaper .logByline .logPrivacy svg {
+  flex: none;
+}
+.logSheet .sheetMain {
+  gap: 10px;
+}
+.actions .cashLink {
+  color: #196759;
+  background: #def4ee;
+  border: 0;
+  box-shadow: none;
+}
+[data-theme='dark'] .actions .cashLink {
+  color: #a4e5d3;
+  background: #1c403a;
+}
+@media (min-width: 980px) and (max-width: 1280px) {
+  .toolsRow .actions .cashLink {
+    width: 43px;
+    padding: 0;
+  }
+  .toolsRow .cashLink span {
+    display: none;
+  }
+}
+@media (max-width: 979px) {
+  .actions:has(.journalLink) .cashLink {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    height: 52px;
+    padding: 2px;
+    gap: 3px;
+    border-radius: 17px;
+    font-size: 0.75rem;
+    line-height: 1.1;
+  }
+  .actions:has(.journalLink) .cashLink svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+@media (max-width: 389px) {
+  .actions:has(.cashLink) {
+    gap: 5px;
+  }
+  .actions:has(.cashLink) :is(.cashLink, .findBtn, .journalLink, .focusLink) {
+    font-size: 0.69rem;
+    letter-spacing: -0.025em;
+    border-radius: 15px;
+  }
+  .actions:has(.cashLink) .addBtn {
+    width: 42px;
+    height: 42px;
+  }
+  .logSheet .logPaper .logByline .logPrivacy {
+    font-size: 0.68rem;
+  }
+}
+.cashSheet.pairSheet {
+  width: min(478px, calc(100% - 22px));
+  --pine: #166859;
+  --mint: #e6f7ef;
+  --clay: #a64426;
+  --apricot: #fff0e7;
+}
+[data-theme='dark'] .cashSheet {
+  --pine: #9ce9cb;
+  --mint: #1d3e39;
+  --clay: #ffb298;
+  --apricot: #442f2a;
+}
+.cashSheet .sheetMain {
+  gap: 12px;
+  padding-bottom: max(18px, env(safe-area-inset-bottom));
+}
+.cashSheet .sheetFoot button.primary {
+  background: #146854;
+  color: white;
+  box-shadow: none;
+}
+.cashHero {
+  background: linear-gradient(120deg, #125b53 5%, #1a7561 67%, #34896b);
+  color: #fff;
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 17px 20px;
+}
+.cashHero:before,
+.cashHero:after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 210px;
+  aspect-ratio: 1;
+  border: 1px solid #c3ffdf40;
+  border-radius: 46%;
+  right: -102px;
+  bottom: -48px;
+  transform: rotate(28deg);
+  box-shadow:
+    0 0 0 14px #b4ffde12,
+    0 0 0 29px #b4ffde0e,
+    0 0 0 45px #b4ffde0a;
+}
+.cashHero:after {
+  width: 160px;
+  bottom: -83px;
+  right: -32px;
+  transform: rotate(64deg);
+}
+.cashHeroTop,
+.cashSet,
+.cashNav,
+.cashNav label,
+.cashFlows span,
+.cashItem,
+.cashPrivate,
+.cashAmount > div,
+.cashQuick,
+.cashCats,
+.cashCats button,
+.cashDelete {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.cashHeroTop {
+  color: #d7f5e9;
+  font-size: 0.83rem;
+  font-weight: 570;
+}
+.cashHeroTop button {
+  margin: -6px -5px -6px auto;
+  width: 34px;
+  height: 34px;
+}
+.cashHero > strong {
+  display: block;
+  margin: 8px 0 15px;
+  letter-spacing: -0.04em;
+  font-size: clamp(1.6rem, 7.6vw, 2.1rem);
+  font-weight: 680;
+  line-height: 1.22;
+  animation: cashFade 0.33s ease-out;
+  font-variant-numeric: tabular-nums;
+}
+.cashHero > strong.largeNumber {
+  font-size: clamp(1.04rem, 5.3vw, 1.5rem);
+}
+.cashSet {
+  padding: 0 12px;
+  background: #ffffff20;
+  border: 1px solid #ffffff36;
+  border-radius: 30px;
+  min-height: 32px;
+  font-size: 0.76rem;
+}
+.cashFirst {
+  padding: 20px 12px;
+  text-align: center;
+}
+.cashFirst h3,
+.cashSheet h3 {
+  font-size: 0.96rem;
+}
+.cashFirst p,
+.cashHelp {
+  color: var(--muted);
+  font-size: 0.84rem;
+  margin-top: 6px;
+  line-height: 1.55;
+}
+.cashPrivate {
+  font-size: 0.71rem;
+  line-height: 1.35;
+  color: var(--muted);
+  justify-content: center;
+  padding: 4px 0;
+}
+.cashPrivate svg {
+  flex: none;
+}
+.cashNav {
+  justify-content: space-between;
+}
+.cashNav button {
+  width: 35px;
+  height: 35px;
+  background: var(--light);
+  border-radius: 50%;
+}
+.cashNav label {
+  position: relative;
+  overflow: hidden;
+  min-height: 35px;
+  font-size: 0.87rem;
+  letter-spacing: -0.02em;
+  font-weight: 640;
+}
+.cashNav input[type='date'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.cashNav input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.cashNav label:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.cashFlows {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.cashFlows button {
+  align-items: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--pine);
+  background: var(--mint);
+  padding: 14px;
+  border-radius: 18px;
+  text-align: left;
+  white-space: normal;
+  min-width: 0;
+}
+.cashFlows button.cashOut {
+  color: var(--clay);
+  background: var(--apricot);
+}
+.cashFlows strong {
+  font-size: 1.1rem;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.cashFlows b {
+  margin-top: 4px;
+  font-size: 0.79rem;
+  border-radius: 11px;
+  line-height: 35px;
+  font-weight: 630;
+  text-align: center;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+}
+.cashList h3 {
+  margin: 5px 0 3px;
+}
+.cashItem {
+  justify-content: flex-start;
+  white-space: normal;
+  text-align: left;
+  width: 100%;
+  gap: 10px;
+  padding: 12px 0;
+  border-radius: 0;
+  animation: cashFade 0.25s ease-out;
+}
+.cashItem + .cashItem {
+  border-top: 1px solid var(--thin);
+}
+.cashItem i {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--light);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+.cashItem.expense i {
+  background: var(--apricot);
+  color: var(--clay);
+}
+.cashItem.income i {
+  background: var(--mint);
+  color: var(--pine);
+}
+.cashItem > span {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+.cashItem > span > * {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.cashItem strong {
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.cashItem small {
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 460;
+}
+.cashItem b {
+  font-size: 0.86rem;
+  font-weight: 660;
+  max-width: 50%;
+  text-align: right;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.02em;
+}
+.cashItem.income b {
+  color: var(--pine);
+}
+.cashItem.expense b {
+  color: var(--clay);
+}
+.cashItem > svg {
+  color: var(--muted);
+  margin-left: -6px;
+}
+#cash-form fieldset {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.cashAmount {
+  padding: 17px 19px;
+  background: var(--mint);
+  border-radius: 20px;
+  color: var(--pine);
+}
+.cashAmount label {
+  font-weight: 580;
+  font-size: 0.83rem;
+}
+.cashAmount > div {
+  margin: 6px 0;
+}
+.cashAmount input {
+  background: none;
+  color: inherit;
+  width: 100%;
+  outline: none;
+  box-shadow: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  min-width: 0;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  font-size: clamp(1.3rem, 6.2vw, 1.68rem);
+}
+.cashAmount:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--pine);
+}
+.cashAmount b {
+  font-size: 1.3rem;
+}
+.cashAmount small {
+  font-size: 0.79rem;
+}
+.cashQuick {
+  margin-top: -7px;
+}
+.cashQuick button {
+  flex: 1;
+  background: var(--light);
+  height: 35px;
+  border-radius: 11px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.cashCats {
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.cashCats button {
+  padding: 0 11px;
+  height: 36px;
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 0.79rem;
+  gap: 6px;
+  border: 1px solid var(--hair);
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+.cashCats button[aria-pressed='true'] {
+  color: var(--pine);
+  border-color: currentColor;
+  background: var(--mint);
+}
+.cashNote {
+  font-size: 0.92rem;
+  font-weight: 620;
+}
+.cashNote span {
+  font-weight: 430;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.cashNote input {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  border-radius: 13px;
+  padding: 12px;
+  background: var(--light);
+  font-weight: 450;
+  font-size: 1rem;
+  margin-top: 8px;
+}
+#cash-form .cashHelp {
+  margin: 0;
+}
+#cash-form .logIssue {
+  margin-top: 12px;
+}
+.cashDelete {
+  color: var(--red);
+  min-height: 38px;
+  font-size: 0.85rem;
+}
+@keyframes cashFade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (max-width: 525px) {
+  .pairSheet.cashSheet {
+    width: 100%;
+  }
+  .cashSheet .sheetMain {
+    padding-inline: 16px;
+  }
+  .cashFlows button {
+    padding: 12px;
+  }
+  .cashItem {
+    gap: 8px;
+  }
+}
+@media (max-width: 360px) {
+  .cashFlows strong {
+    font-size: 0.91rem;
+  }
+  .cashHero > strong {
+    font-size: 1.44rem;
+  }
+  .cashNav label {
+    font-size: 0.77rem;
+  }
+  .cashItem strong,
+  .cashItem b {
+    font-size: 0.78rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cashSheet * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.cashIncluded {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.87rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+.cashIncluded input {
+  accent-color: var(--pine);
+  width: 18px;
+  height: 18px;
+}

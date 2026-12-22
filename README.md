@@ -54,7 +54,7 @@ Khi tạo tài khoản, cơ sở dữ liệu xóa giá trị băm của mã và 
 
 ## Nhật ký hằng ngày
 
-Mở **Nhật ký** trên thanh thao tác. Mỗi tài khoản có một bài mỗi ngày theo giờ Việt Nam. Dấu chấm nhắc bạn chưa viết, dấu tích cho biết bài đã được lưu. Chọn ngày hoặc chuyển tuần để đọc lại bài cũ. Chỉ bài hôm nay có thể sửa hoặc xóa. Nhật ký và điểm danh nuôi Mochi là hai việc độc lập.
+Mở **Nhật ký** trên thanh thao tác và dùng mã ghép đôi của chat nếu máy hỏi. Chọn **Bài của tôi** để viết hoặc chọn tên người kia để đọc. Cả hai đọc được bài ngay khi bài tự lưu. Chỉ tác giả được sửa hoặc xóa bài của mình và nhận coin. Mỗi tài khoản có một bài mỗi ngày theo giờ Việt Nam. Dấu chấm nhắc bạn chưa viết, dấu tích cho biết bài đã được lưu. Chọn ngày hoặc chuyển tuần để đọc lại bài cũ. Chỉ bài hôm nay có thể sửa hoặc xóa. Nhật ký và điểm danh nuôi Mochi là hai việc độc lập.
 
 Ứng dụng tự lưu sau khi bạn ngừng gõ khoảng một giây. Có thể bấm **Lưu ngay**. Hãy đợi **Đã lưu** trước khi đóng trình duyệt. Nếu mất mạng, giữ cửa sổ mở để thử lại. Khi hai thiết bị sửa cùng một bài, bạn được chọn bản muốn giữ. Bản nháp chưa gửi chỉ nằm trong bộ nhớ của trang.
 
@@ -67,15 +67,32 @@ Mở **Nhật ký** trên thanh thao tác. Mỗi tài khoản có một bài m�
 | 600–799 | 4 |
 | Từ 800 | 5 |
 
-Máy chủ chuẩn hóa chữ theo Unicode NFC rồi đếm mã ký tự, bỏ khoảng trắng, ngắt dòng và các dấu phân cách vô hình. Khi sửa, mức thưởng mới thay thế mức cũ. Xóa bài sẽ trừ phần thưởng của bài đó. Ví cộng tổng số coin nhật ký của tài khoản với số coin theo giờ.
+Thiết bị của người viết chuẩn hóa chữ theo Unicode NFC rồi đếm mã ký tự, bỏ khoảng trắng, ngắt dòng và các dấu phân cách vô hình. Khi sửa, mức thưởng mới thay thế mức cũ. Xóa bài sẽ trừ phần thưởng của bài đó. Ví cộng tổng số coin nhật ký của tài khoản với số coin theo giờ.
 
-**Quyền riêng tư.** Trong ứng dụng, mỗi người chỉ đọc được nhật ký và thưởng của chính mình. Máy chủ dùng ID đăng nhập đã xác thực để chọn bài. Nội dung nhật ký được lưu dưới dạng văn bản để máy chủ tính thưởng, không có mã hóa đầu cuối như chat. Người có quyền quản trị cơ sở dữ liệu có thể đọc nội dung. Nhật ký không được đưa vào Supabase Realtime.
+### Mã hóa và chia sẻ nhật ký
+
+Trình duyệt dùng cùng khóa AES-GCM 256 bit của chat. Mỗi lần lưu tạo IV ngẫu nhiên 96 bit mới. Dữ liệu xác thực bổ sung gồm tên ứng dụng, loại nội dung nhật ký, phiên bản, dấu vân tay của phòng, vị trí người viết, ngày và số phiên bản bài. Trình duyệt kiểm tra khi mở và báo lỗi nếu không thể xác thực bản mã. Ứng dụng không gửi bài dạng chữ thường hay mã ghép đôi cho máy chủ.
+
+Máy chủ biết tác giả, ngày, số lần sửa, độ dài bản mã và mức coin. Máy chủ giới hạn mức thưởng và kiểm tra quyền ghi. Vì thiết bị tính độ dài, máy chủ không thể tự kiểm đếm đầy đủ nội dung. Nhật ký dùng chung khóa với chat. Khi khóa lại trong chat, cả hai tính năng cùng khóa trên thiết bị. Hãy giữ mã ghép đôi ở nơi an toàn. Nếu mất mã và không còn thiết bị mở khóa, máy chủ không thể khôi phục bài.
+
+## Chi tiêu hằng ngày
+
+1. Chọn **Chi tiêu** rồi **Nhập số dư**. Dùng số tiền hiện có bằng đồng Việt Nam, có thể bắt đầu từ 0 ₫.
+2. Chọn **+ Khoản chi** hoặc **+ Khoản thu**. Nhập tiền, danh mục chi và ghi chú tùy ý. Khoản chi trừ tiền, khoản thu cộng tiền. Nếu số dư bạn vừa nhập đã bao gồm giao dịch này, chọn **Đã tính trong số dư hiện tại** để chỉ ghi vào lịch sử và tổng ngày.
+3. Bấm ngày để chọn ngày cũ hoặc dùng mũi tên để đổi ngày. Số dư trên cùng luôn là số hiện tại. Các tổng thu và chi phía dưới thuộc ngày đang xem. Bấm một giao dịch để sửa hoặc xóa.
+4. **Cập nhật số dư** ghi nhận mốc mới. Các giao dịch trước mốc này chỉ thay đổi lịch sử và tổng ngày khi sửa hoặc xóa. Ghi nhận số dư không tính vào tổng thu hay tổng chi.
+
+Mỗi tài khoản có sổ riêng. Sổ dùng quyền truy cập theo tài khoản trên máy chủ, không mã hóa đầu cuối bằng khóa chung với người kia. Dữ liệu chi tiêu không xuất hiện trong lịch chung, tin nhắn hay ví coin. Không nhập số thẻ, mật khẩu hoặc mã xác thực vào ghi chú.
 
 ## Trạng thái Deep Focus
 
 Lịch chung hiển thị tên người đang tập trung hoặc **Cả hai**. Chat hiển thị khi người kia đang tập trung. Trạng thái tắt khi tạm dừng, dừng, hết giờ hay bước vào quãng nghỉ. Đóng trang không dừng đồng hồ. Máy chủ chỉ phát thay đổi của vị trí thành viên và hạn kết thúc phiên cho hai tài khoản. Ứng dụng tự ẩn trạng thái khi tới hạn, đồng bộ khi mở lại trang hoặc có mạng và kiểm tra dự phòng mỗi 25 giây khi đang xem.
 
-Khi cài mới, chạy [backend/daily.sql](backend/daily.sql) một lần sau [backend/focus.sql](backend/focus.sql) và trước khi phát hành giao diện. Kiểm thử cơ sở dữ liệu cục bộ bằng `node tests/daily-db.mjs` khi đã cài `@electric-sql/pglite`. Bộ thử tạo hai tài khoản giả lập trong bộ nhớ.
+### Cài đặt dữ liệu
+
+Khi cài mới, chạy [backend/daily.sql](backend/daily.sql) sau [backend/focus.sql](backend/focus.sql). Sau khi đã có phòng chat trong cơ sở dữ liệu, chạy [backend/shared-journal-cash.sql](backend/shared-journal-cash.sql) một lần trong một giao dịch duy nhất trước khi phát hành giao diện. Bản nâng cấp vô hiệu hóa API nhật ký cũ và dừng nếu có bài riêng dạng văn bản chưa được chuyển đổi. Không xóa bài cũ để bỏ qua bước kiểm tra này.
+
+Chạy `npm test` để kiểm tra ứng dụng. Khi đã cài `@electric-sql/pglite`, dùng `node tests/shared-cash-db.mjs` để thử quyền truy cập, phiên bản bài, số dư, khoản thu chi và các tình huống gửi lại bằng dữ liệu giả lập trong bộ nhớ.
 
 ## Ví coin
 
