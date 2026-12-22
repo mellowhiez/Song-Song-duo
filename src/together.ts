@@ -36,7 +36,10 @@ export function together(db: SupabaseClient, scope: string) {
       day: string | null = null,
       body: string | null = null,
       rev: number | null = null,
+      confirmedCost: number | null = null,
     ): Promise<DayEntry> {
+      if (confirmedCost !== null && (!body || !Number.isSafeInteger(confirmedCost) || confirmedCost <= 0))
+        throw Error('makeup price')
       let packet = null
       if (body !== null) {
         if (!day || rev === null) throw Error('journal revision')
@@ -45,7 +48,11 @@ export function together(db: SupabaseClient, scope: string) {
         packet =
           body === ''
             ? { remove: true }
-            : { ...(await sealJournal(vault, author, day, rev + 1, body)), reward }
+            : {
+                ...(await sealJournal(vault, author, day, rev + 1, body)),
+                reward,
+                ...(confirmedCost !== null ? { cost: confirmedCost } : {}),
+              }
       }
       const { data, error } = await db
         .rpc('duo_shared_journal', {
@@ -82,6 +89,10 @@ export function together(db: SupabaseClient, scope: string) {
         reward: data.reward,
         summary: data.summary,
         conflict: data.conflict && body !== plain,
+        quote: data.quote ?? null,
+        blocked: data.blocked ?? null,
+        cost: data.cost ?? null,
+        late: !!data.late,
       }
     },
     async cash(

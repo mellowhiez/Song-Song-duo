@@ -56,7 +56,7 @@ Khi tạo tài khoản, cơ sở dữ liệu xóa giá trị băm của mã và 
 
 Mở **Nhật ký** trên thanh thao tác và dùng mã ghép đôi của chat nếu máy hỏi. Chọn **Bài của tôi** để viết hoặc chọn tên người kia để đọc. Cả hai đọc được bài ngay khi bài tự lưu. Chỉ tác giả được sửa hoặc xóa bài của mình và nhận coin. Mỗi tài khoản có một bài mỗi ngày theo giờ Việt Nam. Dấu chấm nhắc bạn chưa viết, dấu tích cho biết bài đã được lưu. Chọn ngày hoặc chuyển tuần để đọc lại bài cũ. Chỉ bài hôm nay có thể sửa hoặc xóa. Nhật ký và điểm danh nuôi Mochi là hai việc độc lập.
 
-Ứng dụng tự lưu sau khi bạn ngừng gõ khoảng một giây. Có thể bấm **Lưu ngay**. Hãy đợi **Đã lưu** trước khi đóng trình duyệt. Nếu mất mạng, giữ cửa sổ mở để thử lại. Khi hai thiết bị sửa cùng một bài, bạn được chọn bản muốn giữ. Bản nháp chưa gửi chỉ nằm trong bộ nhớ của trang.
+Với bài hôm nay, ứng dụng tự lưu sau khi bạn ngừng gõ khoảng một giây. Có thể bấm **Lưu ngay**. Hãy đợi **Đã lưu** trước khi đóng trình duyệt. Nếu mất mạng, giữ cửa sổ mở để thử lại. Khi hai thiết bị sửa cùng một bài, bạn được chọn bản muốn giữ. Bản nháp chưa gửi chỉ nằm trong bộ nhớ của trang.
 
 | Ký tự tính thưởng | Coin trong ngày |
 | --- | ---: |
@@ -68,6 +68,14 @@ Mở **Nhật ký** trên thanh thao tác và dùng mã ghép đôi của chat n
 | Từ 800 | 5 |
 
 Thiết bị của người viết chuẩn hóa chữ theo Unicode NFC rồi đếm mã ký tự, bỏ khoảng trắng, ngắt dòng và các dấu phân cách vô hình. Khi sửa, mức thưởng mới thay thế mức cũ. Xóa bài sẽ trừ phần thưởng của bài đó. Ví cộng tổng số coin nhật ký của tài khoản với số coin theo giờ.
+
+### Viết bù bằng coin
+
+Trong **Nhật ký → Bài của tôi**, chọn một ngày đã qua còn trống. Bấm **Viết bù** để soạn, sau đó bấm **Xem lại**. Kiểm tra ngày, số dư và mức phí rồi xác nhận **Trừ … coin và lưu**. Bản nháp viết bù không tự lưu. Mở bài, gõ thử hoặc quay lại trước khi xác nhận đều miễn phí.
+
+Lần đầu tốn 5 coin, lần hai 10 coin, lần ba 15 coin. Mỗi lần tiếp theo tăng thêm 5 coin. Giá tính riêng từng tài khoản và tiếp tục qua các tháng. Máy chủ kiểm tra lại số dư, ngày trống và giá đã xác nhận rồi ghi phí cùng bài mã hóa trong một giao dịch. Nếu giá thay đổi, bạn cần xác nhận lại. Gửi lại bài cho cùng một ngày không bị trừ phí lần hai.
+
+Bài viết bù được đánh dấu trong tuần, cả hai cùng đọc được và không thể sửa hoặc xóa sau khi lưu. Bài không nhận thêm coin và không khôi phục chuỗi điểm danh. Ví hiển thị riêng tổng coin đã dùng và phí lần tiếp theo. Nếu sửa lịch hoặc bài hôm nay làm giảm số coin đã kiếm xuống dưới số đã dùng, số dư khả dụng là 0 cho đến khi tích lũy đủ phần chênh lệch.
 
 ### Mã hóa và chia sẻ nhật ký
 
@@ -91,6 +99,8 @@ Lịch chung hiển thị tên người đang tập trung hoặc **Cả hai**. C
 ### Cài đặt dữ liệu
 
 Khi cài mới, chạy [backend/daily.sql](backend/daily.sql) sau [backend/focus.sql](backend/focus.sql). Sau khi đã có phòng chat trong cơ sở dữ liệu, chạy [backend/shared-journal-cash.sql](backend/shared-journal-cash.sql) một lần trong một giao dịch duy nhất trước khi phát hành giao diện. Bản nâng cấp vô hiệu hóa API nhật ký cũ và dừng nếu có bài riêng dạng văn bản chưa được chuyển đổi. Không xóa bài cũ để bỏ qua bước kiểm tra này.
+
+Sau bước trên, chạy [backend/journal-makeup.sql](backend/journal-makeup.sql) một lần. Các bài đã có được giữ nguyên với phí 0 coin. Kiểm tra phần viết bù bằng `node tests/makeup-db.mjs` với PGlite.
 
 Chạy `npm test` để kiểm tra ứng dụng. Khi đã cài `@electric-sql/pglite`, dùng `node tests/shared-cash-db.mjs` để thử quyền truy cập, phiên bản bài, số dư, khoản thu chi và các tình huống gửi lại bằng dữ liệu giả lập trong bộ nhớ.
 

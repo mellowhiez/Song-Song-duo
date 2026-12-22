@@ -477,3 +477,121 @@
 .logPaper textarea {
   background-attachment: local;
 }
+.makeupCard,
+.makeupReceipt,
+.makeupInfo {
+  border-radius: 18px;
+  padding: 16px;
+  animation: openPaper 0.28s ease-out;
+}
+.makeupCard {
+  background: radial-gradient(ellipse at top right, #ffd89050, transparent 70%), #fff6e3;
+  color: #764216;
+  border: 1px solid #f8dfb0;
+}
+[data-theme='dark'] .makeupCard {
+  background: linear-gradient(120deg, #392a22, #4a3425);
+  border-color: #6c4c30;
+  color: #ffdea6;
+}
+.makeupHead,
+.makeupReceipt {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+}
+.makeupHead .goldPaw {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  animation: logCoin 0.48s ease-out;
+}
+.makeupHead strong,
+.makeupInfo strong {
+  font-size: 0.94rem;
+  letter-spacing: -0.015em;
+  font-weight: 670;
+}
+.makeupCard small {
+  display: block;
+  font-size: 0.76rem;
+  margin-top: 3px;
+}
+.makeupHead button {
+  margin-left: auto;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.makeupStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  margin-top: 13px;
+  padding-top: 10px;
+}
+.makeupStats div {
+  text-align: center;
+  display: grid;
+  gap: 3px;
+}
+.makeupStats div + div {
+  border-left: 1px solid color-mix(in srgb, currentColor 13%, transparent);
+}
+.makeupStats b {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.91rem;
+  font-weight: 670;
+}
+.makeupCard p {
+  font-size: 0.83rem;
+  margin-top: 13px;
+  text-align: center;
+  font-weight: 590;
+}
+.makeupInfo {
+  background: var(--lilac);
+  line-height: 1.5;
+  font-size: 0.85rem;
+}
+.makeupInfo strong {
+  color: var(--inkViolet);
+}
+.makeupInfo p {
+  margin-top: 7px;
+}
+.makeupReceipt {
+  font-size: 0.84rem;
+  font-weight: 610;
+  color: var(--meadow);
+  background: var(--greenBG);
+}
+.makeupSpent b {
+  color: var(--red);
+}
+.logSheet:has(.makeupCard) .sheetFoot button {
+  white-space: normal;
+}
+.logSheet:has(.makeupCard) .logPaper textarea {
+  height: clamp(125px, 22dvh, 220px);
+}
+@media (max-width: 375px) {
+  .makeupCard {
+    padding: 13px 10px;
+  }
+  .makeupStats small {
+    font-size: 0.7rem;
+  }
+  .makeupStats b {
+    font-size: 0.81rem;
+  }
+  .makeupHead strong {
+    font-size: 0.86rem;
+  }
+  .logSheet:has(.makeupCard) .sheetFoot button {
+    padding-inline: 9px;
+    gap: 5px;
+  }
+}

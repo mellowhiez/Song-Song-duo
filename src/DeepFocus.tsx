@@ -176,7 +176,8 @@ export function DeepFocus({
     busy,
     act,
   } = useWallet(api, visible || walletOpen, version)
-  const current = timed && { ...timed, coins: timed.coins + (daily?.total ?? 0) }
+  const balance = (timed?.coins ?? 0) + (daily?.total ?? 0)
+  const current = timed && { ...timed, coins: Math.max(0, balance) }
   useEffect(() => {
     if (w?.rev !== undefined) onFocusChange()
   }, [w?.rev, onFocusChange])
@@ -325,11 +326,34 @@ export function DeepFocus({
                     <strong>Nhật ký</strong>
                     <small>{daily ? daily.entries + ' ngày đã viết' : 'Đang chờ đồng bộ'}</small>
                   </div>
-                  <b>{daily?.total.toLocaleString('vi-VN') ?? '–'} coin</b>
+                  <b>{daily?.earned?.toLocaleString('vi-VN') ?? '–'} coin</b>
                 </div>
+                {daily && daily.makeups > 0 && (
+                  <div className="earningRow makeupSpent">
+                    <span className="sourceIcon">
+                      <History size={18} />
+                    </span>
+                    <div>
+                      <strong>Viết bù nhật ký</strong>
+                      <small>
+                        {daily.makeups} lần · Lần tới {daily.nextCost} coin
+                      </small>
+                    </div>
+                    <b>−{daily.spent.toLocaleString('vi-VN')} coin</b>
+                  </div>
+                )}
               </section>
               <div className="walletExplain">
-                <p>Nhật ký được tính riêng, tối đa 5 coin mỗi ngày.</p>
+                {balance < 0 && (
+                  <p>
+                    Coin đã dùng vượt số kiếm được sau khi điều chỉnh. {Math.abs(balance)} coin tiếp theo sẽ
+                    bù phần chênh lệch.
+                  </p>
+                )}
+                <p>
+                  Nhật ký đúng ngày được tối đa 5 coin. Viết bù tốn 5 coin lần đầu, sau đó tăng 5 coin mỗi lần
+                  và không nhận thưởng.
+                </p>
                 <p>Cứ đủ 60 phút được 1 coin. Phút lẻ cộng dồn qua các ngày.</p>
                 <p>Thời gian trùng chỉ tính một lần, ưu tiên Đi làm, rồi Học tập, sau cùng là Deep Focus.</p>
               </div>

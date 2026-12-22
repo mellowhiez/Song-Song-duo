@@ -4,7 +4,12 @@ export type DailyState = {
   today: string
   server: number
   clocks: Partial<Record<Person, number>>
+  // Net journal credit after purchases. Can be negative when time coins were spent.
   total: number
+  earned: number
+  spent: number
+  makeups: number
+  nextCost: number
   entries: number
   reward: number
 }
@@ -17,6 +22,10 @@ export type DayEntry = {
   reward: number
   marked: string[]
   conflict: boolean
+  quote: { cost: number; available: number } | null
+  blocked: 'price' | 'funds' | null
+  late: boolean
+  cost: number | null
   summary: DailyState
 }
 

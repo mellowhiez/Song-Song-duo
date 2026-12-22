@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   BookHeart,
+  PenLine,
+  Coins,
+  RefreshCw,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -48,6 +51,7 @@ export function Journal({ api, me, today, accept, close, s, vault, notice }: Pro
   const [loading, load] = useState(true)
   const [deleting, removeLock] = useState(false)
   const [saving, save] = useState(false)
+  const [phase, setPhase] = useState<'offer' | 'draft' | 'confirm'>('offer')
   const [error, warn] = useState('')
   const [conflict, flag] = useState(false)
   const [privacy, explain] = useState(false)
@@ -61,6 +65,7 @@ export function Journal({ api, me, today, accept, close, s, vault, notice }: Pro
   useEffect(() => {
     let current = true
     load(true)
+    setPhase('offer')
     warn('')
     flag(false)
     setDoc(undefined)
@@ -124,6 +129,9 @@ export function Journal({ api, me, today, accept, close, s, vault, notice }: Pro
 
   const dirty = !!doc && draft !== doc.body
   const editable = mine && doc?.day === today
+  const quote = mine && doc && doc.day < today && !doc.body ? doc.quote : null
+  const writingLate = !!quote && phase !== 'offer'
+  const missing = quote ? Math.max(0, quote.cost - quote.available) : 0
   const count = journalLength(draft)
   const coins = journalReward(count)
   const blank = dirty && !count
@@ -131,9 +139,44 @@ export function Journal({ api, me, today, accept, close, s, vault, notice }: Pro
   const locked = loading || saving
   const conflictText = conflict && dirty ? 'Bài này vừa được sửa trên thiết bị khác. Chọn bản muốn giữ.' : ''
   const issue =
-    dirty && !editable
+    dirty && !editable && !writingLate && !conflictText
       ? 'Đã sang ngày mới. Bạn có thể sao chép bản nháp này trước khi rời trang.'
       : conflictText || error
+
+  async function checkMakeup(purchase: boolean) {
+    if (!doc || !quote || busy.current || !mine) return
+    if (purchase && (phase !== 'confirm' || !count || missing || composing)) return
+    busy.current = true
+    save(true)
+    warn('')
+    try {
+      const result = purchase
+        ? await api.journal(vault, me, doc.day, draft, doc.rev, quote.cost)
+        : await api.journal(vault, me, doc.day)
+      accept(result.summary)
+      setDoc(result)
+      if (result.body) {
+        setPhase('offer')
+        if (!dirty || draft === result.body) {
+          replace(result.body)
+          flag(false)
+        } else flag(true)
+      } else {
+        if (phase === 'confirm') setPhase('draft')
+        if (result.blocked === 'price')
+          warn('Giá vừa thay đổi trên thiết bị khác. Hãy xem lại giá mới trước khi xác nhận.')
+        if (result.blocked === 'funds') warn('Số dư đã thay đổi. Bản nháp vẫn được giữ ở đây.')
+      }
+    } catch {
+      if (phase === 'confirm') setPhase('draft')
+      warn(
+        'Chưa xác nhận được với máy chủ. Bấm cập nhật để kiểm tra. Thử lại cùng ngày sẽ không bị trừ hai lần.',
+      )
+    } finally {
+      busy.current = false
+      save(false)
+    }
+  }
 
   async function persist(body: string) {
     if (!doc || busy.current || !editable) return false
@@ -190,7 +233,12 @@ export function Journal({ api, me, today, accept, close, s, vault, notice }: Pro
     if (busy.current) return
     if (dirty) {
       if (!canSave || issue) {
-        if (!window.confirm('Bỏ phần chưa lưu và giữ nguyên bài đã lưu?')) return
+        if (
+          !window.confirm(
+            writingLate ? 'Rời trang và bỏ bản nháp viết bù?' : 'Bỏ phần chưa lưu và giữ nguyên bài đã lưu?',
+          )
+        )
+          return
       } else if (!(await persist(draft))) return
     }
     if (destination === undefined) close()
@@ -234,7 +282,58 @@ export function Journal({ api, me, today, accept, close, s, vault, notice }: Pro
       locked={saving}
       close={() => void leave()}
       foot={
-        doc && (
+        doc &&
+        (quote ? (
+          <>
+            {phase === 'offer' ? (
+              <>
+                <button className="soft" disabled={locked} onClick={() => void leave()}>
+                  Đóng
+                </button>
+                <button
+                  className="primary grow"
+                  disabled={locked || !!missing}
+                  onClick={() => {
+                    warn('')
+                    setPhase('draft')
+                  }}
+                >
+                  <PenLine size={16} />
+                  Viết bù · {quote.cost} coin
+                </button>
+              </>
+            ) : phase === 'confirm' ? (
+              <>
+                <button className="soft" disabled={locked} onClick={() => setPhase('draft')}>
+                  Quay lại
+                </button>
+                <button
+                  className="primary grow"
+                  disabled={locked || !!missing || !count}
+                  onClick={() => void checkMakeup(true)}
+                >
+                  {saving ? <LoaderCircle className="spin" size={16} /> : <Coins size={17} />}Trừ {quote.cost}{' '}
+                  coin và lưu
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="logStatus">{saving ? 'Đang kiểm tra…' : 'Bản nháp'}</span>
+                <button
+                  className="primary"
+                  disabled={locked || composing || !count || !!missing}
+                  onClick={() => {
+                    warn('')
+                    setPhase('confirm')
+                  }}
+                >
+                  Xem lại · {quote.cost} coin
+                  <ChevronRight size={16} />
+                </button>
+              </>
+            )}
+          </>
+        ) : (
           <>
             <div className="logStatus" role="status">
               {saving ? (
@@ -266,7 +365,7 @@ export function Journal({ api, me, today, accept, close, s, vault, notice }: Pro
               </button>
             )}
           </>
-        )
+        ))
       }
     >
       <div className="journalAuthors">
@@ -343,58 +442,121 @@ export function Journal({ api, me, today, accept, close, s, vault, notice }: Pro
               ))}
             </div>
           </div>
-          <div className="logPaper" key={author + doc.day}>
-            <div className="logByline">
-              <button className="logPrivacy" aria-expanded={privacy} onClick={() => explain(!privacy)}>
-                <LockKeyhole size={14} />
-                Mã hóa đầu cuối · Cả hai cùng đọc
-                <ChevronRight size={13} />
-              </button>
-              {editable && doc.reward > 0 && (
-                <button
-                  title="Xóa bài hôm nay"
-                  aria-label="Xóa bài hôm nay"
-                  disabled={locked || conflict}
-                  onClick={remove}
-                >
-                  <Trash2 size={15} />
+          {quote && (
+            <section className={'makeupCard ' + phase} key={phase}>
+              <div className="makeupHead">
+                <span className="goldPaw">
+                  <PawPrint size={17} fill="currentColor" strokeWidth={1} />
+                </span>
+                <div>
+                  <strong>
+                    {phase === 'offer'
+                      ? 'Viết bù ngày ' + pretty(doc.day)
+                      : phase === 'confirm'
+                        ? 'Xác nhận viết bù ' + pretty(doc.day)
+                        : 'Viết bù · ' + quote.cost + ' coin'}
+                  </strong>
+                  <small>
+                    {phase === 'confirm'
+                      ? 'Sau khi lưu, bài chỉ có thể đọc lại.'
+                      : 'Lần thứ ' + (doc.summary.makeups + 1) + ' · Lần sau ' + (quote.cost + 5) + ' coin'}
+                  </small>
+                </div>
+                {phase !== 'confirm' && (
+                  <button
+                    disabled={locked}
+                    aria-label="Cập nhật số dư coin"
+                    onClick={() => void checkMakeup(false)}
+                  >
+                    <RefreshCw className={locked ? 'spin' : ''} size={16} />
+                  </button>
+                )}
+              </div>
+              <div className="makeupStats">
+                <div>
+                  <small>Số dư</small>
+                  <b>{quote.available} coin</b>
+                </div>
+                <div>
+                  <small>Phí viết bù</small>
+                  <b>−{quote.cost} coin</b>
+                </div>
+                <div>
+                  <small>{missing ? 'Còn thiếu' : 'Sau khi lưu'}</small>
+                  <b>{missing || quote.available - quote.cost} coin</b>
+                </div>
+              </div>
+              {missing > 0 && <p role="status">Bạn cần thêm {missing} coin để viết bù ngày này.</p>}
+            </section>
+          )}
+          {quote && phase === 'offer' ? (
+            <div className="makeupInfo">
+              <strong>Ngày này vẫn còn trống</strong>
+              <p>Bạn có thể viết lại những điều mình nhớ. Cả hai sẽ đọc được bài sau khi bạn xác nhận lưu.</p>
+              <p>
+                Phí tăng 5 coin sau mỗi lần viết bù. Bài viết bù không nhận thưởng và không thay đổi chuỗi
+                điểm danh.
+              </p>
+            </div>
+          ) : (
+            <div className="logPaper" key={author + doc.day}>
+              <div className="logByline">
+                <button className="logPrivacy" aria-expanded={privacy} onClick={() => explain(!privacy)}>
+                  <LockKeyhole size={14} />
+                  Mã hóa đầu cuối · Cả hai cùng đọc
+                  <ChevronRight size={13} />
                 </button>
+                {editable && doc.reward > 0 && (
+                  <button
+                    title="Xóa bài hôm nay"
+                    aria-label="Xóa bài hôm nay"
+                    disabled={locked || conflict}
+                    onClick={remove}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                )}
+              </div>
+              {privacy && (
+                <p className="logExplanation">
+                  Chat và nhật ký dùng chung mã ghép đôi. Thiết bị mã hóa bài trước khi lưu. Máy chủ biết
+                  người viết, ngày viết và mức coin. Chỉ người viết được sửa và xóa bài hôm nay.
+                </p>
+              )}
+              <textarea
+                aria-label="Nội dung nhật ký"
+                placeholder={
+                  writingLate
+                    ? 'Bạn nhớ điều gì nhất về ngày hôm ấy?'
+                    : editable
+                      ? prompts[wd(doc.day)]
+                      : (mine ? 'Bạn' : s[author].name) + ' chưa viết nhật ký vào ngày này.'
+                }
+                readOnly={
+                  (!editable && !writingLate) || deleting || (writingLate && (saving || phase === 'confirm'))
+                }
+                autoFocus={writingLate && phase === 'draft'}
+                maxLength={12000}
+                spellCheck={false}
+                autoComplete="off"
+                autoCorrect="off"
+                value={draft}
+                onCompositionStart={() => compose(true)}
+                onCompositionEnd={() => compose(false)}
+                onChange={(e) => {
+                  replace(e.target.value)
+                  if (e.target.value === doc.body) flag(false)
+                  warn('')
+                }}
+              />
+              {mine && (
+                <div className="logCount">
+                  {draft.length >= 11500 && <span>{12000 - draft.length} ký tự còn lại</span>}
+                  {count.toLocaleString('vi-VN')} {writingLate || doc.late ? 'ký tự' : 'ký tự tính thưởng'}
+                </div>
               )}
             </div>
-            {privacy && (
-              <p className="logExplanation">
-                Chat và nhật ký dùng chung mã ghép đôi. Thiết bị mã hóa bài trước khi lưu. Máy chủ biết người
-                viết, ngày viết và mức coin. Chỉ người viết được sửa và xóa bài hôm nay.
-              </p>
-            )}
-            <textarea
-              aria-label="Nội dung nhật ký"
-              placeholder={
-                editable
-                  ? prompts[wd(doc.day)]
-                  : (mine ? 'Bạn' : s[author].name) + ' chưa viết nhật ký vào ngày này.'
-              }
-              readOnly={!editable || deleting}
-              maxLength={12000}
-              spellCheck={false}
-              autoComplete="off"
-              autoCorrect="off"
-              value={draft}
-              onCompositionStart={() => compose(true)}
-              onCompositionEnd={() => compose(false)}
-              onChange={(e) => {
-                replace(e.target.value)
-                if (e.target.value === doc.body) flag(false)
-                warn('')
-              }}
-            />
-            {mine && (
-              <div className="logCount">
-                {draft.length >= 11500 && <span>{12000 - draft.length} ký tự còn lại</span>}
-                {count.toLocaleString('vi-VN')} ký tự tính thưởng
-              </div>
-            )}
-          </div>
+          )}
           {issue && (
             <div className="logIssue" role="alert">
               {issue}
@@ -411,7 +573,22 @@ export function Journal({ api, me, today, accept, close, s, vault, notice }: Pro
               Hãy viết vài chữ để lưu.{doc.reward ? ' Dùng nút thùng rác nếu bạn muốn xóa bài.' : ''}
             </p>
           )}
-          {mine ? (
+          {quote ? (
+            phase !== 'offer' && (
+              <p className="logHint">
+                {phase === 'confirm'
+                  ? 'Bài sẽ được mã hóa và chia sẻ với ' + s[peer].name + '. Phí chỉ trừ khi lưu thành công.'
+                  : 'Bài viết bù không tự lưu và không nhận thưởng. Bạn sẽ xác nhận trước khi trừ coin.'}
+              </p>
+            )
+          ) : doc.late ? (
+            <div className="makeupReceipt" role="status">
+              <CloudCheck size={18} />
+              <span>
+                {mine ? 'Đã viết bù · −' + doc.cost + ' coin' : 'Bài viết bù của ' + s[author].name} · Chỉ đọc
+              </span>
+            </div>
+          ) : mine ? (
             <>
               <div className="logPrize">
                 <span className="goldPaw" aria-hidden="true" key={coins}>
@@ -446,7 +623,8 @@ export function Journal({ api, me, today, accept, close, s, vault, notice }: Pro
               </div>
               <p className="logHint">
                 Mỗi ngày một bài. Cứ thêm 200 ký tự được 1 coin, tối đa 5 coin/ngày. Không tính khoảng trắng.
-                Sửa bài sẽ tính lại thưởng.
+                Sửa bài sẽ tính lại thưởng. Chọn ngày đã qua còn trống để viết bù
+                {doc.summary.nextCost ? ' với ' + doc.summary.nextCost + ' coin' : ''}.
               </p>
             </>
           ) : (
