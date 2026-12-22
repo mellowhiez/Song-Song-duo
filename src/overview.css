@@ -1,0 +1,594 @@
+.periodSwitch {
+  flex: none;
+  min-width: 0;
+}
+.periodSwitch .seg button {
+  min-width: 66px;
+  padding-inline: 7px;
+}
+.ovRoot {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  gap: 16px;
+}
+.ovPanel,
+.ovAgenda {
+  min-width: 0;
+  min-height: 0;
+  background: var(--surface);
+  border-radius: 20px;
+  border: 1px solid var(--hair);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.ovPanel {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ovGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  touch-action: pan-y pinch-zoom;
+}
+.ovMonth .ovGrid {
+  height: 100%;
+  grid-template-rows: 37px repeat(var(--weekRows), minmax(66px, 1fr));
+}
+.ovWd,
+.ovShort {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 610;
+}
+.ovWd {
+  text-align: center;
+  align-self: center;
+}
+.ovDate {
+  position: relative;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 1px;
+  padding: 5px;
+  border-left: 1px solid var(--hair);
+  border-top: 1px solid var(--hair);
+  font-variant-numeric: tabular-nums;
+}
+.ovDate:nth-child(7n + 1) {
+  border-left: 0;
+}
+.ovDate.ovEnd {
+  background: var(--weekend);
+}
+.ovDate.ovFaint {
+  color: var(--muted);
+}
+.ovDate.ovFaint:not([aria-current]) .ovNumber,
+.ovFaint .ovChips,
+.ovFaint .ovDots {
+  opacity: 0.56;
+}
+.ovDate[aria-pressed='true'] {
+  background: var(--today);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.ovDate:focus-visible {
+  z-index: 1;
+  outline-offset: -2px;
+  border-radius: 7px;
+}
+.ovNumber {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  font-size: 0.86rem;
+  border-radius: 50%;
+  font-weight: 590;
+  flex: none;
+  transition:
+    background-color 0.18s,
+    color 0.18s;
+}
+.ovDate[aria-current] .ovNumber {
+  background: var(--tint);
+  color: var(--todayText);
+  font-weight: 750;
+}
+.ovDate[aria-pressed='true'] .ovNumber {
+  background: var(--solid);
+  color: var(--solidInk);
+  font-weight: 720;
+}
+.ovChips {
+  display: grid;
+  gap: 2px;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+.ovChip,
+.ovMore {
+  font-size: 0.73rem;
+  display: flex;
+  align-items: center;
+  line-height: 19px;
+  height: 19px;
+  padding: 0 5px;
+  gap: 5px;
+  overflow: hidden;
+  border-radius: 5px;
+}
+.ovChip {
+  background: var(--t);
+  color: var(--fg);
+  box-shadow: inset 2px 0 var(--bar);
+}
+.ovChip span {
+  font-size: 0.68rem;
+  letter-spacing: -0.025em;
+}
+.ovChip b,
+.ovName strong,
+.ovWho,
+.ovLegend > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.ovMore {
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+.ovMore .bullet {
+  width: 6px;
+  height: 6px;
+  margin-right: 0;
+}
+.ovAgenda {
+  flex: 0 0 clamp(264px, 22vw, 346px);
+  display: flex;
+  flex-direction: column;
+}
+.ovAgendaTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 15px;
+  gap: 6px;
+  flex: none;
+  border-bottom: 1px solid var(--hair);
+}
+.ovAgendaTop h2 {
+  font-size: 1.05rem;
+  font-weight: 710;
+}
+.ovDetail,
+.ovEmpty button {
+  font-size: 0.82rem;
+  color: var(--accent);
+  font-weight: 600;
+  min-height: 35px;
+  gap: 4px;
+}
+.ovList {
+  padding: 0 15px 12px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ovEntry {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 14px 0;
+  align-items: center;
+}
+.ovEntry + .ovEntry {
+  border-top: 1px solid var(--thin);
+}
+.ovEntry > svg {
+  color: var(--muted);
+  grid-column: 3;
+  grid-row: 1/3;
+  align-self: center;
+}
+.ovIcon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: var(--t);
+  color: var(--fg);
+  grid-row: 1/3;
+}
+.ovLine {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+.ovName {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 0.91rem;
+}
+.ovName strong {
+  font-weight: 675;
+}
+.ovName svg,
+.ovTime {
+  color: var(--muted);
+}
+.ovTime {
+  white-space: normal;
+  letter-spacing: -0.02em;
+  font-size: 0.79rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.ovWho {
+  color: var(--fg);
+  background: var(--t);
+  font-weight: 600;
+  font-size: 0.72rem;
+  border-radius: 7px;
+  padding: 3px 7px;
+  justify-self: start;
+  max-width: 100%;
+  grid-column: 2;
+  grid-row: 2;
+}
+.ovEmpty {
+  padding: 28px 4px;
+  color: var(--muted);
+  font-size: 0.89rem;
+  display: grid;
+  text-align: center;
+  justify-items: center;
+  gap: 9px;
+}
+.ovEmpty button {
+  padding: 0 13px;
+  background: var(--tint);
+  border-radius: 12px;
+}
+@media (hover: hover) {
+  .ovDate:not([aria-pressed='true']):hover {
+    background: var(--light);
+  }
+  .ovEntry:hover .ovName,
+  .ovDetail:hover {
+    color: var(--accent);
+  }
+}
+@media (min-width: 980px) {
+  .toolsRow {
+    gap: 14px;
+  }
+  .when {
+    gap: 16px;
+    min-width: 0;
+  }
+  .when .title {
+    text-align: left;
+    white-space: normal;
+  }
+  .when h1 {
+    font-size: clamp(1.32rem, 1.88vw, 2rem);
+  }
+  .toolsRow > .seg {
+    max-width: clamp(195px, 18vw, 277px);
+  }
+  .toolsRow > .seg button {
+    padding-inline: 10px;
+    min-width: 60px;
+  }
+  .ovEntry {
+    row-gap: 5px;
+  }
+  .period-day .event.tall .eIcons {
+    margin-bottom: 2px;
+  }
+}
+@media (min-width: 980px) and (max-width: 1279px) {
+  .toolsRow,
+  .when {
+    gap: 10px;
+  }
+  .periodSwitch .seg button {
+    min-width: 62px;
+    padding: 0 5px;
+  }
+  .toolsRow .findBtn span {
+    display: none;
+  }
+  .toolsRow .findBtn {
+    width: 43px;
+    padding: 0;
+  }
+  .toolsRow > .seg button {
+    padding-inline: 7px;
+  }
+  .period-week .when .title h1 {
+    font-size: 1.27rem;
+  }
+  .ovChip {
+    font-size: 0.7rem;
+    padding-inline: 4px;
+    gap: 3px;
+  }
+}
+@media (min-width: 980px) and (max-width: 1090px) {
+  .toolsRow .addBtn span {
+    display: none;
+  }
+  .toolsRow .addBtn {
+    width: 43px;
+    padding: 0;
+  }
+  .ovChip span {
+    display: none;
+  }
+}
+@media (max-width: 979px) {
+  .toolsRow {
+    padding: 4px 0 9px;
+  }
+  .periodSwitch {
+    margin: 0 0 9px;
+  }
+  .periodSwitch .seg {
+    padding: 3px;
+  }
+  .periodSwitch .seg button {
+    height: 34px;
+  }
+  .filterRow {
+    margin: 0 0 8px;
+    gap: 9px;
+  }
+  .filterRow .seg {
+    background: none;
+    padding: 0;
+  }
+  .filterRow .seg i {
+    background: var(--tint);
+    box-shadow: none;
+  }
+  .filterRow .seg button[aria-pressed='true'] {
+    color: var(--todayText);
+  }
+  .weekNav {
+    margin: 1px 0 8px;
+  }
+  .weekNav button {
+    height: 52px;
+  }
+  .period-week .when .title h1,
+  .period-month .when .title h1 {
+    font-size: clamp(1rem, 4.85vw, 1.4rem);
+  }
+  .ovRoot {
+    display: block;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .ovPanel,
+  .ovAgenda {
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
+    overflow: hidden;
+  }
+  .ovPanel {
+    padding: 2px 0 0;
+  }
+  .ovMonth .ovGrid {
+    height: auto;
+    grid-template-rows: 25px repeat(var(--weekRows), clamp(42px, 5.7dvh, 60px));
+  }
+  .ovDate {
+    border: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 0;
+    border-radius: 13px;
+  }
+  .ovDate.ovEnd {
+    background: none;
+  }
+  .ovDate[aria-pressed='true'] {
+    box-shadow: none;
+    background: none;
+  }
+  .ovNumber {
+    font-size: 0.94rem;
+    width: clamp(28px, 3.9dvh, 36px);
+    height: clamp(28px, 3.9dvh, 36px);
+  }
+  .ovDots {
+    height: 6px;
+    display: flex;
+    gap: 3px;
+  }
+  .ovDots .bullet {
+    width: 5px;
+    height: 5px;
+    margin: 0;
+  }
+  .ovLegend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 17px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    padding: 12px 0 14px;
+  }
+  .ovLegend .bullet {
+    vertical-align: 1px;
+    width: 7px;
+    height: 7px;
+  }
+  .ovAgenda {
+    border-top: 1px solid var(--hair);
+  }
+  .ovAgendaTop {
+    padding: 8px 0 2px;
+    border: 0;
+  }
+  .ovAgendaTop h2 {
+    font-size: 1.11rem;
+  }
+  .ovList {
+    overflow: visible;
+    padding: 0 0 8px;
+  }
+  .ovEntry {
+    grid-template-columns: 38px minmax(0, 1fr) minmax(0, auto) 15px;
+    gap: 9px;
+    padding: 11px 0;
+  }
+  .ovName {
+    font-size: 0.93rem;
+  }
+  .ovWho {
+    grid-column: 3;
+    grid-row: 1;
+    max-width: clamp(72px, 22vw, 123px);
+  }
+  .ovEntry > svg {
+    grid-row: 1;
+    grid-column: 4;
+  }
+  .ovIcon {
+    grid-row: 1;
+  }
+  .ovEmpty {
+    padding: 13px 2px;
+    gap: 6px;
+  }
+  .ovWeek .ovGrid {
+    --rail: clamp(132px, 23dvh, 245px);
+    grid-template-columns: 23px repeat(7, minmax(0, 1fr));
+    padding-bottom: 6px;
+  }
+  .ovWeek .ovDate {
+    gap: 2px;
+    justify-content: flex-start;
+    align-items: stretch;
+  }
+  .ovWeek .ovDate[aria-pressed='true'] .ovShort {
+    color: var(--accent);
+  }
+  .ovRail,
+  .ovAxis {
+    height: var(--rail);
+    position: relative;
+    display: block;
+  }
+  .ovAxis {
+    align-self: end;
+    margin-top: 6px;
+    text-align: left;
+  }
+  .ovAxis span {
+    position: absolute;
+    left: 0;
+    transform: translateY(-50%);
+    font-size: 0.63rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  .ovRail {
+    margin: 7px 2px 0;
+    background:
+      linear-gradient(to bottom, var(--hair) 1px, transparent 1px) 0 0/100% 25%,
+      var(--bg);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: inset 0 -1px var(--hair);
+  }
+  .ovDate[aria-pressed='true'] .ovRail {
+    background-color: var(--tint);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 42%, transparent);
+  }
+  .ovRail i {
+    display: block;
+    position: absolute;
+    min-height: 3px;
+    border-radius: 4px;
+    background: var(--bar);
+    border: 0.5px solid var(--surface);
+  }
+  .ovRail .lane-a {
+    left: 2px;
+    right: 50%;
+  }
+  .ovRail .lane-b {
+    left: 50%;
+    right: 2px;
+  }
+  .ovRail .lane-both {
+    left: 2px;
+    right: 2px;
+  }
+}
+@media (max-width: 369px) {
+  .period-week .when .title h1,
+  .period-month .when .title h1 {
+    font-size: 0.94rem;
+  }
+  .when .dateNav .todayBtn {
+    width: 83px;
+  }
+  .ovEntry {
+    gap: 6px;
+  }
+  .ovLegend {
+    gap: 12px;
+  }
+  .weekNav button {
+    height: 46px;
+  }
+  .periodSwitch {
+    margin-bottom: 5px;
+  }
+}
+@media (max-height: 685px) and (max-width: 979px) {
+  .top {
+    height: calc(52px + env(safe-area-inset-top));
+  }
+  .weekNav button {
+    height: 44px;
+  }
+  .filterRow {
+    margin-bottom: 5px;
+  }
+  .periodSwitch {
+    margin-bottom: 6px;
+  }
+  .actions {
+    padding-block: 7px max(8px, env(safe-area-inset-bottom));
+  }
+  .ovMonth .ovGrid {
+    grid-template-rows: 22px repeat(var(--weekRows), 41px);
+  }
+  .ovLegend {
+    padding-block: 8px 10px;
+  }
+}

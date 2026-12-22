@@ -49,6 +49,8 @@ import {
 import { Brand, Avatar, Dialog, Dot, Seg } from './ui.tsx'
 import { Editor, Settings, Finder, type FormModel, type Pref } from './Dialogs.tsx'
 import { Calendar } from './Calendar.tsx'
+import { Overview } from './Overview.tsx'
+import { type Period, monthTitle, stepPeriod, periodLabel } from './period.ts'
 import { Together } from './Together.tsx'
 import { NotificationSettings } from './NotificationSettings.tsx'
 import { notificationKind } from './notifications.ts'
@@ -64,6 +66,8 @@ import './together.css'
 import './notifications.css'
 import { PasswordSheet } from './PasswordForm.tsx'
 import './passwords.css'
+import './overview.css'
+const periodKey = 'ss:calendar-period:' + location.pathname
 type View =
   | 'password'
   | 'backup'
@@ -162,6 +166,14 @@ function App() {
     [online, network] = useState(navigator.onLine),
     [ready, ok] = useState(false)
   const [opening, setOpening] = useState(false)
+  const [period, showPeriod] = useState<Period>(() => {
+    try {
+      const saved = localStorage.getItem(periodKey)
+      if (saved === 'day' || saved === 'week' || saved === 'month') return saved
+    } catch {}
+    return mobile ? 'day' : 'week'
+  })
+  const preferred = useRef<number | undefined>(undefined)
   const [view, filter] = useState<Lane>('both'),
     [modal, open] = useState<View>(null),
     [form, edit] = useState<FormModel>()
@@ -334,6 +346,8 @@ function App() {
   const s = data
   const can = (k: Lane) => demo || k === 'both' || k === me
   function focusDay(d: string) {
+    preferred.current = undefined
+    showTime(undefined)
     dir(d > date ? 1 : -1)
     go(d)
   }
@@ -436,15 +450,62 @@ function App() {
       </span>
     </button>
   ))
-  const selectedToday = date === clock.day
-  const todayAction = selectedToday ? 'Hôm nay' : 'Về hôm nay'
-  function stepDay(offset: number) {
-    dir(offset)
-    go((current) => shift(current, offset))
+  const dayView = period === 'day'
+  const monthly = period === 'month'
+  const overview = monthly || (mobile && !dayView)
+  const unit = dayView ? 'Ngày' : monthly ? 'Tháng' : 'Tuần'
+  const previous = unit + ' trước',
+    next = unit + ' sau'
+  const todayAction = dayView
+    ? date === clock.day
+      ? 'Hôm nay'
+      : 'Về hôm nay'
+    : periodLabel(period, date, clock.day)
+  const selectedToday = !todayAction.startsWith('Về ')
+  const compactWeek =
+    first.slice(0, 7) === days[6].slice(0, 7)
+      ? Number(first.slice(-2)) + ' – ' + pretty(days[6])
+      : pretty(first) + ' – ' + pretty(days[6])
+  const title = dayView
+    ? weekdays[wd(date)] + ', ' + pretty(date)
+    : monthly
+      ? monthTitle(date)
+      : mobile
+        ? compactWeek
+        : rangeLabel(first, days[6])
+  function changePeriod(nextPeriod: Period) {
+    if (nextPeriod === period) return
+    preferred.current = undefined
+    showTime(undefined)
+    showPeriod(nextPeriod)
+    try {
+      localStorage.setItem(periodKey, nextPeriod)
+    } catch {}
   }
+  function step(offset: number) {
+    dir(offset)
+    showTime(undefined)
+    if (monthly) preferred.current ??= Number(date.slice(-2))
+    const anchor = preferred.current
+    go((current) => stepPeriod(current, period, offset, anchor))
+  }
+  const switcher = (
+    <div className="periodSwitch" role="group" aria-label="Chế độ xem lịch">
+      <Seg
+        id="calendar-period"
+        value={period}
+        onChange={changePeriod}
+        options={[
+          ['day', 'Ngày'],
+          ['week', 'Tuần'],
+          ['month', 'Tháng'],
+        ]}
+      />
+    </div>
+  )
   const nav = (
     <div className="dateNav">
-      <button aria-label="Ngày trước" title="Ngày trước" onClick={() => stepDay(-1)}>
+      <button aria-label={previous} title={previous} onClick={() => step(-1)}>
         <ChevronLeft size={19} />
       </button>
       <button
@@ -459,18 +520,25 @@ function App() {
         }}
       >
         {!selectedToday && <Undo2 aria-hidden size={14} />}
-        <span key={date}>{dayLabel(date, clock.day)}</span>
+        <span key={period + date}>
+          {dayView ? dayLabel(date, clock.day) : monthly ? 'Tháng này' : 'Tuần này'}
+        </span>
       </button>
-      <button aria-label="Ngày sau" title="Ngày sau" onClick={() => stepDay(1)}>
+      <button aria-label={next} title={next} onClick={() => step(1)}>
         <ChevronRight size={19} />
       </button>
     </div>
   )
   const actions = (
     <div className="actions">
-      <button className="soft findBtn" onClick={() => open('free')}>
+      <button
+        className="soft findBtn"
+        aria-label="Tìm giờ rảnh"
+        title="Tìm giờ rảnh"
+        onClick={() => open('free')}
+      >
         <CalendarHeart size={19} />
-        Tìm giờ rảnh
+        <span>Tìm giờ rảnh</span>
       </button>
       <button className="primary addBtn" onClick={() => add()} aria-label="Thêm lịch">
         <Plus size={20} />
@@ -542,12 +610,14 @@ function App() {
           </div>
         </div>
       </header>
-      <main className="wrap">
+      <main className={'wrap period-' + period}>
         <div className="toolsRow">
           <div className="when">
             <button className="title" onClick={() => open('dates')} title="Chọn ngày">
-              <h1>{mobile ? weekdays[wd(date)] + ', ' + pretty(date) : rangeLabel(first, days[6])}</h1>
-              {!mobile && first.slice(0, 4) === days[6].slice(0, 4) && <span>{first.slice(0, 4)}</span>}
+              <h1>{title}</h1>
+              {!mobile && !monthly && (dayView || first.slice(0, 4) === days[6].slice(0, 4)) && (
+                <span>{date.slice(0, 4)}</span>
+              )}
             </button>
             <span id="selected-day" className="sr-only" aria-live="polite" aria-atomic="true">
               {weekdays[wd(date)]}, {pretty(date)}/{date.slice(0, 4)}
@@ -556,6 +626,7 @@ function App() {
           </div>
           {!mobile && (
             <>
+              {switcher}
               {picker}
               {actions}
             </>
@@ -563,24 +634,30 @@ function App() {
         </div>
         {mobile && (
           <>
-            <div className="weekNav">
-              {days.map((d, i) => (
-                <button
-                  className={(d === date ? 'selected ' : '') + (d === clock.day ? 'today' : '')}
-                  aria-label={weekdays[i] + ' ' + pretty(d)}
-                  aria-current={d === clock.day ? 'date' : undefined}
-                  aria-pressed={d === date}
-                  key={d}
-                  onClick={() => focusDay(d)}
-                >
-                  {date === d && (
-                    <motion.i layoutId="today" transition={{ type: 'spring', bounce: 0.1, duration: 0.3 }} />
-                  )}
-                  <span>{short[i]}</span>
-                  <b>{Number(d.slice(-2))}</b>
-                </button>
-              ))}
-            </div>
+            {switcher}
+            {dayView && (
+              <div className="weekNav">
+                {days.map((d, i) => (
+                  <button
+                    className={(d === date ? 'selected ' : '') + (d === clock.day ? 'today' : '')}
+                    aria-label={weekdays[i] + ' ' + pretty(d)}
+                    aria-current={d === clock.day ? 'date' : undefined}
+                    aria-pressed={d === date}
+                    key={d}
+                    onClick={() => focusDay(d)}
+                  >
+                    {date === d && (
+                      <motion.i
+                        layoutId="today"
+                        transition={{ type: 'spring', bounce: 0.1, duration: 0.3 }}
+                      />
+                    )}
+                    <span>{short[i]}</span>
+                    <b>{Number(d.slice(-2))}</b>
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="filterRow">
               {picker}
               <button className="duo" aria-label="Hoạt động hiện tại" onClick={() => open('status')}>
@@ -593,31 +670,50 @@ function App() {
         {!demo && !connected && (
           <div className="offline">Kết nối đang gián đoạn. Lịch có thể chưa được cập nhật.</div>
         )}
-        <Calendar
-          key={reset}
-          data={s}
-          date={date}
-          days={days}
-          mobile={mobile}
-          view={view}
-          now={clock}
-          direction={direction}
-          reveal={reveal}
-          can={can}
-          open={inspect}
-          create={add}
-          select={focusDay}
-          onSwipe={stepDay}
-        />
+        {overview ? (
+          <Overview
+            data={s}
+            date={date}
+            period={monthly ? 'month' : 'week'}
+            mobile={mobile}
+            view={view}
+            today={clock.day}
+            select={focusDay}
+            step={step}
+            open={inspect}
+            add={() => add()}
+            detail={() => changePeriod('day')}
+            direction={direction}
+          />
+        ) : (
+          <Calendar
+            key={period + reset}
+            data={s}
+            date={date}
+            days={dayView ? [date] : days}
+            mobile={mobile}
+            view={view}
+            now={clock}
+            direction={direction}
+            reveal={reveal}
+            can={can}
+            open={inspect}
+            create={add}
+            select={focusDay}
+            onSwipe={step}
+          />
+        )}
         {mobile && actions}
         {!mobile && (
           <div className="barBottom">
             <span>
               <Dot book={s.both} /> Lịch chung
             </span>
-            <span className="emptyLegend">
-              <i /> Cùng rảnh
-            </span>
+            {!monthly && (
+              <span className="emptyLegend">
+                <i /> Cùng rảnh
+              </span>
+            )}
             <button onClick={() => open('dates')}>
               <CalendarDays size={15} />
               Chọn ngày
@@ -677,6 +773,7 @@ function App() {
       )}
       {modal === 'free' && (
         <Finder
+          initial={period}
           s={s}
           days={days}
           date={date}

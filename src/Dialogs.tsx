@@ -1,3 +1,4 @@
+import { daysOfMonth, monthTitle, type Period } from './period.ts'
 import { useState, type ReactNode } from 'react'
 import {
   CalendarHeart,
@@ -475,6 +476,7 @@ export function Editor({
   )
 }
 export function Finder({
+  initial,
   s,
   days,
   date,
@@ -485,14 +487,16 @@ export function Finder({
   days: string[]
   date: string
   close: () => void
+  initial: Period
   choose: (slot: TimeSlot) => void
 }) {
   const [duration, set] = useState(60),
-    [range, period] = useState('week'),
+    [range, period] = useState<Period>(initial),
     [from, start] = useState(480),
     [to, end] = useState(1320)
   const now = vnNow()
-  const result = free(s, range === 'week' ? days : [date], from, to, duration)
+  const span = range === 'month' ? daysOfMonth(date) : range === 'week' ? days : [date]
+  const result = free(s, span, from, to, duration)
     .filter((t) => t.day >= now.day)
     .map((t) =>
       t.day === now.day ? { ...t, start: Math.max(t.start, Math.ceil(now.minutes / 15) * 15) } : t,
@@ -505,10 +509,18 @@ export function Finder({
         value={range}
         onChange={period}
         options={[
-          ['day', 'Ngày ' + pretty(date)],
-          ['week', pretty(days[0]) + ' – ' + pretty(days[6])],
+          ['day', 'Ngày'],
+          ['week', 'Tuần'],
+          ['month', 'Tháng'],
         ]}
       />
+      <p className="muted small">
+        {range === 'month'
+          ? monthTitle(date)
+          : range === 'day'
+            ? weekdays[wd(date)] + ', ' + pretty(date)
+            : pretty(days[0]) + ' – ' + pretty(days[6])}
+      </p>
       <div className="group">
         <div className="line">
           Khoảng giờ
@@ -544,9 +556,9 @@ export function Finder({
         <p className="muted">
           {from >= to
             ? 'Giờ kết thúc phải sau giờ bắt đầu.'
-            : days[6] < now.day
-              ? 'Tuần này đã qua. Hãy chuyển sang tuần khác.'
-              : 'Thử khoảng thời gian ngắn hơn hoặc chọn cả tuần.'}
+            : span.at(-1)! < now.day
+              ? 'Khoảng thời gian này đã qua. Hãy chọn ngày khác.'
+              : 'Thử giảm thời lượng hoặc mở rộng khung giờ tìm kiếm.'}
         </p>
       )}
       {result.map((t) => (

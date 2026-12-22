@@ -54,14 +54,16 @@ Khi tạo tài khoản, cơ sở dữ liệu xóa giá trị băm của mã và 
 
 ## Sử dụng
 
-- Mỗi lần bấm mũi tên sẽ chuyển một ngày. Qua Chủ nhật, lịch tự mở Thứ hai của tuần tiếp theo. Bấm nút giữa hai mũi tên để quay về hôm nay. Trên máy tính, vòng tròn đặc đánh dấu ngày đang xem. Viền tròn đánh dấu ngày hôm nay nếu đang chọn ngày khác trong cùng tuần.
+- Chọn **Ngày**, **Tuần** hoặc **Tháng** để thay đổi cách xem. Song song giữ ngày đang chọn khi đổi chế độ và ghi nhớ chế độ xem trên thiết bị. Nếu chưa chọn lần nào, điện thoại mở theo ngày và máy tính mở theo tuần.
+- Hai mũi tên chuyển một ngày, một tuần hoặc một tháng theo chế độ đang xem. Ở chế độ Ngày, bấm sang phải từ Chủ nhật sẽ đến thứ Hai. Khi xem Tuần, lịch giữ nguyên thứ đã chọn. Nếu tháng kế tiếp ngắn hơn, ngày 31 sẽ tạm chuyển về ngày cuối tháng. Bấm nút giữa hai mũi tên để về hôm nay.
+- **Tuần** trên điện thoại hiển thị bảy cột với các khối màu từ 0 đến 24 giờ. Ở chế độ **Tháng**, chấm màu trên điện thoại cho biết hôm đó có lịch của ai. Trên máy tính, ô ngày hiển thị giờ và tên hoạt động. Chọn ngày để xem đủ danh sách, bấm một hoạt động để mở hoặc chọn **Xem ngày** để chuyển sang lịch theo giờ. Trên điện thoại có thể vuốt ngang trên lưới để đổi tuần hoặc tháng.
 - **Thêm lịch** hoặc chọn khung trống. Chạm nút biểu tượng ngay cạnh **Tên hoạt động** để mở danh sách, chẳng hạn chọn hình giường cho **Ngủ**. Có thể đặt tên riêng cho buổi đó. Chọn giờ bắt đầu và kết thúc. Chọn 00:00 ở giờ kết thúc nếu muốn đến hết ngày.
 - **Qua nửa đêm** · Nhập 23:00 đến 07:00 một lần. Khi giờ kết thúc sớm hơn giờ bắt đầu, Song song tự tính sang ngày hôm sau. Hai phần trên lịch thuộc cùng một buổi. Mở phần nào cũng sửa hoặc xóa được cả buổi. Ký hiệu **+1** chỉ ngày hôm sau.
 - **Lặp ca đêm** · Bật **Lặp hằng tuần**, chọn các tối bắt đầu hoặc nhấn **Mỗi ngày**. Ví dụ, chọn T2 – T6 thì buổi tối thứ Sáu vẫn kéo dài đến sáng thứ Bảy. Giới hạn ngày áp dụng cho ngày bắt đầu của buổi cuối. Khi chọn **Chỉ lần này**, cả phần tối và phần sáng của lần đó cùng thay đổi.
 - **Lặp hằng tuần** cho phép chọn T2 đến T6, T2/T4/T6, cuối tuần hay tổ hợp bất kỳ. Ngày bắt đầu là mốc sớm nhất. Chỉ các thứ đã chọn mới có buổi.
 - Khi sửa hay xóa một lịch lặp, chọn **Chỉ lần này**, **Từ lần này trở đi** hoặc **Cả chuỗi**. Buổi sửa riêng được tách khỏi chuỗi. Lịch đã qua vẫn giữ nguyên khi đổi từ lần này trở đi.
 - Bấm hoặc kéo khối giờ trên máy tính. Trên điện thoại, chạm để sửa, nhấn giữ rồi kéo để di chuyển, vuốt ngang để đổi ngày. Kéo mép dưới để thay giờ kết thúc. Xem lại rồi bấm lưu. Nút hoàn tác xuất hiện ngay sau khi lưu.
-- **Tìm giờ rảnh** đối chiếu cả hai lịch và lịch chung. Chọn một khoảng còn trống để điền trước một cuộc hẹn. Tình trạng rảnh chỉ dựa trên dữ liệu đã nhập.
+- **Tìm giờ rảnh** đối chiếu cả hai lịch và lịch chung theo ngày, tuần hoặc tháng đang xem. Có thể đổi phạm vi tìm ngay trong hộp thoại. Chọn một khoảng còn trống để điền trước một cuộc hẹn. Tình trạng rảnh chỉ dựa trên dữ liệu đã nhập.
 - Mở **Cài đặt** để thay tên, biểu tượng, màu lịch và sao chép tuần trước. Chọn biểu tượng mặt trăng để đổi giao diện. Trên iPhone có thể mở đường dẫn Pages bằng Safari, bấm Chia sẻ rồi chọn Thêm vào Màn hình chính.
 - Lịch thật cần mạng. Nếu không lưu được, giữ bảng chỉnh sửa mở và thử lại sau khi kết nối. Đăng xuất khi dùng máy chung. Mẫu hoạt động là tùy chọn được lưu riêng trên thiết bị.
 
