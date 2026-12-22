@@ -50,6 +50,7 @@ import {
 import { type Viewer, blankOrSample, mode } from './provider.ts'
 import { Dialog, icons, faces, Dot, Seg, Avatar } from './ui.tsx'
 import { InstallSheet, useInstalled } from './Install.tsx'
+import { productive } from './focus.ts'
 import { ActivityField } from './ActivityField.tsx'
 export type FormModel = { hit?: Hit; draft: Entry; lane: Lane; rev: number }
 type Save = (l: Lane, book: Book, msg: string) => Promise<boolean>
@@ -307,6 +308,13 @@ export function Editor({
         </div>
       )}
       <ActivityField value={v} color={s[lane].color} patch={patch} />
+      {mode === 'supabase' && productive(v.kind) && (
+        <div className="earnHint">
+          <span aria-hidden="true">✦</span>
+          {lane === 'both' ? 'Mỗi người nhận' : 'Nhận'} 1 coin mỗi giờ {v.kind === 0 ? 'làm việc' : 'học tập'}
+          .
+        </div>
+      )}
       {recurring && (
         <div className="group">
           <button className="line" onClick={() => showScope(!viewScope)}>

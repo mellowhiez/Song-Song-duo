@@ -52,6 +52,17 @@ Khi tạo tài khoản, cơ sở dữ liệu xóa giá trị băm của mã và 
 
 [Tài khoản do máy chủ tạo](https://supabase.com/docs/reference/javascript/auth-admin-createuser) · [Giới hạn đăng ký](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook) · [Phân quyền](https://supabase.com/docs/guides/database/postgres/row-level-security) · [Giá và điều kiện tạm dừng](https://supabase.com/pricing)
 
+## Deep Focus và coin
+
+Mở **Focus** ở thanh dưới trên điện thoại hoặc **Deep Focus** ở thanh trên máy tính. Chọn 25, 50, 60, 90 phút hoặc chạm bút chì để đặt từ 1 đến 180 phút. Mỗi người có một ví và một đồng hồ riêng. Bạn có thể đóng ứng dụng sau khi bắt đầu. Khi mở lại, đồng hồ đồng bộ với máy chủ. **Tạm dừng** ngừng tính thời gian Focus. **Kết thúc và lưu** giữ lại phần đã tập trung.
+
+- Cứ đủ **60 phút hữu ích** được **1 coin**. Phút lẻ cộng dồn qua các phiên và sang ngày tiếp theo.
+- Lịch chỉ tính phần thời gian đã qua của **Đi làm** và **Học tập**. Loại hoạt động do bạn chọn ở nút biểu tượng, kể cả khi bạn đổi tên. Lịch chung loại này tính cho cả hai. Ăn uống, giải trí, ngủ và các loại lịch khác không có thưởng.
+- Deep Focus cũng tính vào thời gian hữu ích. Các khoảng trùng nhau chỉ tính một lần. Ví dụ, làm việc từ 08:00 đến 09:00 và bật Focus từ 08:30 đến 09:30 được 1 coin và dư 30 phút.
+- Ví bắt đầu từ đầu ngày bật tính năng theo giờ Việt Nam. Sửa lịch hôm nay có thể tăng hoặc giảm số dư. Các ngày trước được chốt ở lần đồng bộ đầu tiên sau khi hết ngày.
+
+Khi cài máy chủ mới, chạy [backend/focus.sql](backend/focus.sql) một lần sau [backend/supabase.sql](backend/supabase.sql). Chạy `npm test` để kiểm tra bộ đếm. Để thử quy tắc thưởng và phân quyền trên cơ sở dữ liệu tạm, cài `@electric-sql/pglite` cục bộ rồi chạy `node tests/focus-db.mjs`.
+
 ## Sử dụng
 
 - Chọn **Ngày**, **Tuần** hoặc **Tháng** để thay đổi cách xem. Song song giữ ngày đang chọn khi đổi chế độ và ghi nhớ chế độ xem trên thiết bị. Nếu chưa chọn lần nào, điện thoại mở theo ngày và máy tính mở theo tuần.

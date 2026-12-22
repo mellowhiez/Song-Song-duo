@@ -1,0 +1,481 @@
+.focusLink,
+.miniWallet,
+.goldPaw,
+.focusBalance,
+.focusWaiting,
+.focusActions,
+.durationPills,
+.customMins,
+.focusTotals,
+.focusError button,
+.focusRules summary {
+  display: flex;
+  align-items: center;
+}
+.focusLink {
+  background: #efecff;
+  color: #5442af;
+  padding: 0 13px;
+  gap: 6px;
+  border-radius: 25px;
+  height: 40px;
+  font-size: 0.86rem;
+  line-height: 1.18;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 1px #7961dc22 inset;
+}
+.focusLink strong {
+  font-weight: 665;
+}
+.focusLink.live {
+  background: #5c4ad5;
+  color: white;
+  box-shadow: 0 3px 15px #6555d028;
+}
+.focusLink.live svg {
+  animation: focusBreathe 2.3s infinite ease-in-out;
+}
+.focusLink.complete {
+  background: #e2f9ed;
+  color: #176545;
+}
+.miniWallet {
+  gap: 4px;
+  margin-left: 3px;
+  padding-left: 8px;
+  border-left: 1px solid #7664bd45;
+}
+.miniWallet b {
+  animation: coinAppear 0.36s ease-out;
+}
+.goldPaw {
+  display: inline-flex;
+  border-radius: 100%;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  background: linear-gradient(150deg, #fff8ac 3%, #ffc242 50%, #ffa62f);
+  color: #ab5812;
+  box-shadow:
+    inset 0 0 0 1px #f2a32d,
+    inset 0 0 0 2.5px #ffeb95,
+    0 1.5px 0 #c27624;
+  transform: rotate(-14deg);
+}
+.goldPaw svg {
+  width: 61%;
+  height: 61%;
+}
+[data-theme='dark'] .focusLink:not(.live, .complete) {
+  background: #352d58;
+  color: #ddd8ff;
+}
+.earnHint {
+  margin: -6px 0 1px 4px;
+  font-size: 0.8rem;
+  font-weight: 550;
+  color: var(--muted);
+}
+.earnHint span {
+  color: #dd921d;
+  margin-right: 6px;
+}
+.focusSheet {
+  --violet: #5c4ad5;
+  --mat: #dee8ff;
+  --glow: #f3f2ff;
+  --focusInk: #4c40ad;
+}
+[data-theme='dark'] .focusSheet {
+  --glow: #2e2b48;
+  --mat: #514870;
+  --focusInk: #cdc3ff;
+}
+.focusSheet .sheetMain {
+  gap: 13px;
+}
+.focusWaiting {
+  justify-content: center;
+  gap: 8px;
+  min-height: 230px;
+  color: var(--muted);
+}
+.focusHero {
+  border-radius: 22px;
+  background: var(--glow);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  flex: none;
+}
+.focusScene {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(170deg, #bfb5fb, #f8d4b0 90%);
+}
+[data-theme='dark'] .focusScene {
+  background: linear-gradient(170deg, #3a386c, #79648e 90%);
+}
+.focusScene::before {
+  content: '';
+  position: absolute;
+  inset: 72% -14% -10%;
+  background: var(--mat);
+  border-radius: 50% 52% 0 0 / 28% 34% 0 0;
+}
+.focusScene .mochiArt {
+  position: relative;
+  --mat: transparent;
+  width: 100%;
+  height: clamp(130px, 23dvh, 212px);
+  display: block;
+}
+.focusHero.paused .focusScene * {
+  animation-play-state: paused;
+}
+.timerFace {
+  position: relative;
+  display: grid;
+  text-align: center;
+  justify-items: center;
+  gap: 3px;
+  padding: 14px 19px 20px;
+}
+.timerState {
+  font-weight: 620;
+  color: var(--focusInk);
+  font-size: 0.82rem;
+}
+.clockDigits {
+  font-size: clamp(2.65rem, 7.8dvh, 4.2rem);
+  letter-spacing: -0.058em;
+  font-weight: 685;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.timeTrack,
+.coinTrack {
+  background: color-mix(in srgb, var(--focusInk) 13%, transparent);
+  height: 6px;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  margin-top: 10px;
+  border-radius: 5px;
+}
+.timeTrack i,
+.coinTrack i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: left;
+  background: linear-gradient(90deg, #8976ee, #6655d7);
+  transition: transform 0.55s linear;
+}
+.focusHero.idle .timeTrack {
+  display: none;
+}
+.focusHero.done .timeTrack i {
+  background: #4db695;
+}
+.coinTrack {
+  height: 7px;
+  background: color-mix(in srgb, #fabe4c 22%, var(--surface));
+  margin-top: 12px;
+}
+.coinTrack i {
+  background: linear-gradient(90deg, #f4a641, #ffcd58);
+}
+.focusActions {
+  gap: 9px;
+  width: 100%;
+}
+.focusSheet .focusActions button {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  border-radius: 16px;
+  font-size: 0.95rem;
+  padding: 0 8px;
+}
+.focusSheet .focusActions .primary {
+  flex: 1.55;
+  background: var(--violet);
+  color: white;
+  box-shadow: 0 3px 8px #4938a61c;
+}
+.durationPills {
+  justify-content: space-between;
+  gap: 6px;
+}
+.focusSheet .durationPills button {
+  flex: 1;
+  min-width: 0;
+  border-radius: 12px;
+  height: 40px;
+  font-size: 0.92rem;
+  background: var(--light);
+  font-weight: 600;
+  padding: 0;
+}
+.durationPills button[aria-pressed='true'] {
+  background: var(--solid);
+  color: var(--solidInk);
+}
+.customMins {
+  justify-content: space-between;
+  font-size: 0.88rem;
+  margin: 10px 0 0;
+  color: var(--muted);
+}
+.customMins input {
+  padding: 7px;
+  border: 1px solid var(--hair);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 10px;
+  text-align: center;
+  width: 92px;
+  font-size: 1rem;
+}
+.focusWallet {
+  padding: 15px 16px 13px;
+  border: 1px solid var(--hair);
+  border-radius: 18px;
+}
+.focusBalance {
+  gap: 9px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.focusBalance .goldPaw {
+  width: 25px;
+  height: 25px;
+}
+.focusBalance > span:last-child {
+  margin-left: auto;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 560;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.focusTotals {
+  margin-top: 14px;
+  gap: 12px;
+}
+.focusTotals span {
+  flex: 1;
+  display: grid;
+  gap: 4px;
+  font-size: 0.755rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.focusTotals b {
+  color: var(--text);
+  font-weight: 665;
+  font-size: 0.93rem;
+}
+.focusTotals span + span {
+  border-left: 1px solid var(--hair);
+  padding-left: 14px;
+}
+.focusMessage,
+.focusRules,
+.focusError {
+  font-size: 0.84rem;
+  color: var(--muted);
+  line-height: 1.48;
+}
+.focusMessage {
+  text-align: center;
+  padding: 0 7px;
+  text-wrap: balance;
+}
+.focusRules summary {
+  cursor: pointer;
+  justify-content: space-between;
+  min-height: 32px;
+  font-weight: 580;
+}
+.focusRules summary::-webkit-details-marker {
+  display: none;
+}
+.focusRules[open] summary svg {
+  transform: rotate(180deg);
+}
+.focusRules p {
+  margin-top: 9px;
+}
+.focusError {
+  color: var(--red);
+  text-align: center;
+}
+.focusError button {
+  margin: 4px auto 0;
+  color: var(--accent);
+  min-height: 34px;
+}
+.coinRain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.coinRain i {
+  position: absolute;
+  top: -16px;
+  width: 7px;
+  height: 12px;
+  opacity: 0;
+  background: #ffd55e;
+  border-radius: 4px;
+  animation: coinFall 1.9s ease-in-out both;
+}
+.coinRain i:nth-child(even) {
+  background: #fc8a79;
+}
+.coinRain i:nth-child(3n) {
+  background: #9486ff;
+}
+@keyframes coinFall {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  10%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(13px, 345px) rotate(500deg);
+  }
+}
+@keyframes coinAppear {
+  0% {
+    transform: scale(1.5);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes focusBreathe {
+  50% {
+    transform: scale(0.88);
+    opacity: 0.72;
+  }
+}
+@media (min-width: 980px) and (max-width: 1150px) {
+  .tools .focusLink {
+    padding-inline: 10px;
+  }
+  .tools .focusLink .deepWord {
+    display: none;
+  }
+  .top:has(.focusLink) .profiles {
+    gap: 13px;
+    padding-left: 15px;
+  }
+  .top:has(.focusLink) .person {
+    min-width: 90px;
+  }
+  .top:has(.focusLink) {
+    gap: 18px;
+  }
+}
+@media (max-width: 979px) {
+  .focusLink .deepWord {
+    display: none;
+  }
+  .actions:has(.focusLink) {
+    gap: 8px;
+  }
+  .actions .focusLink {
+    flex: 0.97;
+    height: 49px;
+    min-width: 0;
+    padding: 0 8px;
+    gap: 5px;
+    font-size: 0.87rem;
+  }
+  .actions:has(.focusLink) .findBtn {
+    padding: 0 8px;
+    font-size: 0.86rem;
+    gap: 6px;
+    min-width: 0;
+  }
+  .miniWallet {
+    margin: 0;
+    padding-left: 6px;
+    gap: 4px;
+  }
+  .miniWallet .goldPaw {
+    width: 17px;
+    height: 17px;
+  }
+  .miniWallet b {
+    max-width: 4.1ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.79rem;
+  }
+}
+@media (max-width: 370px) {
+  .actions:has(.focusLink) {
+    gap: 6px;
+  }
+  .actions:has(.focusLink) .addBtn {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .actions:has(.focusLink) .findBtn,
+  .actions .focusLink {
+    font-size: 0.79rem;
+    padding: 0 4px;
+    height: 44px;
+  }
+  .actions:has(.focusLink) .findBtn svg {
+    display: none;
+  }
+  .actions .focusLink:not(.live, .complete) > svg {
+    display: none;
+  }
+  .pairSheet.focusSheet .sheetMain {
+    padding-inline: 13px;
+  }
+  .focusTotals {
+    align-items: stretch;
+    gap: 8px;
+  }
+  .focusTotals span + span {
+    padding-left: 8px;
+  }
+}
+@media (max-height: 720px) {
+  .pairSheet.focusSheet .sheetHead {
+    padding-block: 12px;
+  }
+  .pairSheet.focusSheet .sheetMain {
+    gap: 9px;
+  }
+  .focusScene .mochiArt {
+    height: 128px;
+  }
+  .timerFace {
+    padding-block: 10px;
+  }
+  .focusSheet .sheetFoot {
+    padding-block: 10px max(10px, env(safe-area-inset-bottom));
+  }
+  .focusWallet {
+    padding: 11px 13px;
+  }
+  .focusTotals {
+    margin-top: 11px;
+  }
+}

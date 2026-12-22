@@ -52,6 +52,7 @@ import { Calendar } from './Calendar.tsx'
 import { Overview } from './Overview.tsx'
 import { type Period, monthTitle, stepPeriod, periodLabel } from './period.ts'
 import { Together } from './Together.tsx'
+import { DeepFocus } from './DeepFocus.tsx'
 import { NotificationSettings } from './NotificationSettings.tsx'
 import { notificationKind } from './notifications.ts'
 import { Welcome } from './Welcome.tsx'
@@ -69,6 +70,7 @@ import './passwords.css'
 import './overview.css'
 const periodKey = 'ss:calendar-period:' + location.pathname
 type View =
+  | 'focus'
   | 'password'
   | 'backup'
   | 'notifications'
@@ -529,6 +531,16 @@ function App() {
       </button>
     </div>
   )
+  const focusPanel = provider.pair && me !== 'demo' && (
+    <DeepFocus
+      key={provider.pair.scope}
+      api={provider.pair}
+      visible={modal === 'focus'}
+      open={() => open('focus')}
+      close={close}
+      version={me + ':' + s[me].rev + ':' + s.both.rev}
+    />
+  )
   const actions = (
     <div className="actions">
       <button
@@ -540,6 +552,7 @@ function App() {
         <CalendarHeart size={19} />
         <span>Tìm giờ rảnh</span>
       </button>
+      {mobile && focusPanel}
       <button className="primary addBtn" onClick={() => add()} aria-label="Thêm lịch">
         <Plus size={20} />
         <span>Thêm lịch</span>
@@ -575,6 +588,7 @@ function App() {
           <Brand />
           <div className="profiles">{statusRow}</div>
           <div className={'tools' + (provider.pair ? ' paired' : '')}>
+            {!mobile && focusPanel}
             {provider.pair && me !== 'demo' && (
               <Together
                 key={provider.pair.scope}

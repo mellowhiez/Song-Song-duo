@@ -1,0 +1,118 @@
+// Run locally with @electric-sql/pglite installed. No connection to Supabase.
+import { PGlite } from '@electric-sql/pglite'
+import { readFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+
+const db = new PGlite()
+const exec = (q) => db.exec(q)
+const one = async (q) => Object.values((await db.query(q)).rows[0])[0]
+const a = '11111111-1111-4111-8111-111111111111',
+  b = '22222222-2222-4222-8222-222222222222'
+const clock = (ts) => exec("set localtest.instant='" + ts + "+07'")
+const rpc = (act = 'sync', mins = null, rev = null) =>
+  one("select public.duo_focus('" + act + "'," + mins + ',' + rev + ')')
+const min = 60000
+const event = (kind, start, end, extras = {}) => ({
+  kind,
+  start,
+  end,
+  date: '2026-12-22',
+  days: [],
+  skip: [],
+  until: '',
+  ...extras,
+})
+async function assign(slot, events) {
+  await db.query(
+    "update public.duo_books set rev=rev+1,payload=jsonb_set(payload,'{entries}',$1::jsonb) where slot=$2",
+    [JSON.stringify(events), slot],
+  )
+}
+try {
+  await exec(`create role anon;create role authenticated;create role service_role bypassrls;create role supabase_auth_admin;
+ create schema auth;
+ create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,deleted_at timestamptz);
+ create function auth.uid() returns uuid language sql stable as $$ select current_setting('localtest.id')::uuid $$;
+ insert into auth.users values ('${a}','a@example.org',now()),('${b}','b@example.org',now());`)
+  await exec(readFileSync('backend/supabase.sql', 'utf8'))
+  await exec(`insert into duo_private.members(slot,email,account_id,activated_at) values
+ ('a','a'||'@gmail.com','${a}',now()),('b','b'||'@gmail.com','${b}',now());
+ update auth.users set email=replace(email,'example.org','gmail.com');`)
+  await clock('2026-12-22 00:00')
+  await exec(
+    readFileSync('backend/focus.sql', 'utf8')
+      .replace('clock_timestamp()', "current_setting('localtest.instant')::timestamptz")
+      .replace('now() at time zone', "current_setting('localtest.instant')::timestamptz at time zone"),
+  )
+  await assign('a', [
+    event(0, 480, 540),
+    event(2, 510, 570),
+    ...[1, 3, 4, 5, 6, 7, 8, 9].map((k) => event(k, 0, 420)),
+    event(0, 1380, 1500, { date: '2026-12-21', days: [0], until: '2026-12-21' }),
+    event(0, 750, 810, { days: [1], skip: ['2026-12-22'] }),
+    event(2, 1080, 1140, { days: [1], until: '2026-12-22' }),
+  ])
+  await assign('both', [event(2, 600, 630), event(5, 0, 120)])
+  await exec('set role anon')
+  await assert.rejects(rpc())
+  await exec("set role authenticated;set localtest.id='33333333-3333-4333-8333-333333333333'")
+  await assert.rejects(rpc())
+  await exec("set localtest.id='" + a + "'")
+  await assert.rejects(one('select * from duo_private.focus_wallets'))
+  await assert.rejects(rpc('start', 181, 0))
+  await assert.rejects(rpc('start', 0, 0))
+  await clock('2026-12-22 08:15')
+  assert.equal((await rpc()).total, 75 * min)
+  await clock('2026-12-22 09:00')
+  const first = await rpc('start', 60, 0)
+  assert.equal(first.rev, 1)
+  assert.equal((await rpc('start', 90, 0)).stale, true)
+  await clock('2026-12-22 09:45')
+  const paused = await rpc('pause', null, first.rev)
+  assert.equal(paused.left, 15 * min)
+  assert.equal(paused.focus, 45 * min)
+  assert.equal(paused.total, 165 * min)
+  await clock('2026-12-22 10:40')
+  assert.equal((await rpc()).total, 195 * min)
+  const resumed = await rpc('resume', null, paused.rev)
+  assert.equal(resumed.mode, 'running')
+  await clock('2026-12-22 14:00')
+  const done = await rpc()
+  assert.equal(done.mode, 'done')
+  assert.equal(done.focus, 60 * min)
+  assert.equal(done.total, 210 * min)
+  assert.deepEqual(await rpc(), done)
+  await exec("set localtest.id='" + b + "'")
+  const peer = await rpc()
+  assert.equal(peer.total, 30 * min)
+  assert.equal(peer.focus, 0)
+  assert.equal(peer.mode, 'idle')
+  await exec("set localtest.id='" + a + "'")
+  await exec('reset role')
+  await assign('b', [event(0, 480, 540)])
+  await exec("set role authenticated;set localtest.id='" + b + "'")
+  await clock('2026-12-22 08:30')
+  await rpc('start', 60, 0)
+  await clock('2026-12-22 09:30')
+  const combined = await rpc()
+  assert.equal(combined.total, 90 * min)
+  assert.equal(combined.focus, 60 * min)
+  await exec("set localtest.id='" + a + "'")
+  await clock('2026-12-22 23:45')
+  const night = await rpc('start', 60, done.rev)
+  await clock('2026-12-23 00:10')
+  assert.equal((await rpc()).today, 10 * min)
+  assert.equal((await rpc()).total, 295 * min)
+  await clock('2026-12-23 00:15')
+  const stopped = await rpc('stop', null, night.rev)
+  assert.equal(stopped.mode, 'idle')
+  assert.equal(stopped.total, 300 * min)
+  assert.equal(stopped.focus, 15 * min)
+  await clock('2026-12-25 12:45')
+  assert.equal((await rpc()).total, 300 * min)
+  console.log(
+    'PASS permissions, account isolation, shared schedule, exclusions, recurrence, partial time, overlap, stale actions, pause/resume, completion, overnight carry and early stop',
+  )
+} finally {
+  await db.close()
+}
