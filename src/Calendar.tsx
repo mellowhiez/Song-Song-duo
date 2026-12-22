@@ -15,17 +15,16 @@ import {
   weekdays,
   wd,
   hits,
-  people,
   free,
   pretty,
 } from './engine.ts'
-import { icons, Dot, type Css } from './ui.tsx'
+import { timeColumns } from './layout.ts'
+import { icons, type Css } from './ui.tsx'
 type Props = {
   data: State
   date: string
   days: string[]
   mobile: boolean
-  view: Lane
   now: { day: string; minutes: number }
   reveal?: { day: string; minute: number }
   direction: number
@@ -55,37 +54,11 @@ function box(e: Pick<TimeSlot, 'start' | 'end'>) {
   }
 }
 const cap = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
-const groups = (all: Segment[], cur: Segment) =>
-  all.filter(
-    (h) =>
-      h.start < cur.end &&
-      cur.start < h.end &&
-      (h.lane === cur.lane || h.lane === 'both' || cur.lane === 'both'),
-  )
-function place(all: Segment[], cur: Segment, view: Lane) {
-  const same = groups(all, cur)
-  const size = view === 'both' && cur.lane !== 'both' ? 50 : 100
-  const offset = cur.lane === 'b' && size === 50 ? 50 : 0
-  const overBoth = same.length > 1 && same.some((h) => h.lane === 'both')
-  if (overBoth) {
-    const index = cur.lane === 'both' ? 0 : cur.lane === 'a' ? 1 : 2
-    const col = same.filter((h) => h.lane === cur.lane)
-    return {
-      left:
-        (index === 0 ? 0 : index === 1 ? 50 : 75) +
-        ((index === 0 ? 50 : 25) * col.indexOf(cur)) / col.length +
-        '%',
-      width: (index === 0 ? 50 : 25) / col.length + '%',
-    }
-  }
-  return { left: offset + (size * same.indexOf(cur)) / same.length + '%', width: size / same.length + '%' }
-}
 export function Calendar({
   data,
   date,
   days,
   mobile,
-  view,
   now,
   direction,
   reveal,
@@ -103,10 +76,13 @@ export function Calendar({
   const [height, setHeight] = useState(760)
   const reduce = useReducedMotion()
   const cols = mobile ? [date] : days
-  const head = mobile ? 39 : 82
+  const head = mobile ? 0 : 52
   const hour = mobile ? 76 : Math.max(38, (height - head - 14) / 15)
   const key = cols[0] + ':' + mobile
-  const dates = cols.map((d) => ({ day: d, all: hits(data, d, view) }))
+  const dates = cols.map((day) => {
+    const all = hits(data, day)
+    return { day, all, placement: timeColumns(all) }
+  })
   const evening = free(data, cols, 1080, 1320, 60)
     .filter((t) => t.day >= now.day)
     .map((t) =>
@@ -146,9 +122,7 @@ export function Calendar({
     const origin = minute(e.clientY),
       start = Math.min(1380, origin),
       end = start + 60
-    const side =
-      (e.clientX - el.getBoundingClientRect().left) / el.getBoundingClientRect().width > 0.5 ? 'b' : 'a'
-    const lane = item?.lane ?? (view === 'both' ? side : view)
+    const lane = item?.lane ?? 'both'
     const p: Drag = {
       day: item?.day ?? day,
       start: item?.e.start ?? start,
@@ -214,7 +188,7 @@ export function Calendar({
     }
     if (!p.active && Math.hypot(dx, dy) > 10) return
     if (p.item) open(p.item, p.active ? { day: p.day, start: p.start, end: p.end } : undefined)
-    else create({ day: p.day, start: p.start, end: p.end }, can(p.lane) ? p.lane : undefined)
+    else create({ day: p.day, start: p.start, end: p.end })
   }
   useEffect(() => {
     const el = ref.current!
@@ -236,8 +210,8 @@ export function Calendar({
         className={'ghost tone-' + data[drag.lane].color}
         style={{
           ...box(segment),
-          left: drag.lane === 'b' && view === 'both' ? '50%' : 0,
-          width: drag.lane === 'both' || view !== 'both' ? '100%' : '50%',
+          left: 0,
+          width: '100%',
         }}
       >
         {rangeText(drag)}
@@ -248,14 +222,14 @@ export function Calendar({
   return (
     <div className="tableBox" style={{ '--hour': hour + 'px', '--num': cols.length } as Css}>
       <div className="scroll" ref={ref}>
-        <div className="headers">
-          <span className="zone">{mobile ? 'Giờ' : 'GMT+7'}</span>
-          {cols.map((d) => (
-            <div
-              className={'heading ' + (now.day === d ? 'today ' : '') + (d === date ? 'chosen' : '')}
-              key={d}
-            >
-              {!mobile && (
+        {!mobile && (
+          <div className="headers">
+            <span className="zone">GMT+7</span>
+            {cols.map((d) => (
+              <div
+                className={'heading ' + (now.day === d ? 'today ' : '') + (d === date ? 'chosen' : '')}
+                key={d}
+              >
                 <button
                   className="weekday"
                   aria-current={now.day === d ? 'date' : undefined}
@@ -271,20 +245,10 @@ export function Calendar({
                   {weekdays[wd(d)]}
                   <b>{Number(d.slice(-2))}</b>
                 </button>
-              )}
-              <div className="who">
-                {people
-                  .filter((k) => view === 'both' || k === view)
-                  .map((k) => (
-                    <span key={k}>
-                      <Dot book={data[k]} />
-                      <strong>{data[k].name}</strong>
-                    </span>
-                  ))}
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
         <div className="calBody">
           <div className="axis">
             {hours.map((i) => (
@@ -305,19 +269,18 @@ export function Calendar({
             onPointerCancel={clear}
             onContextMenu={(e) => e.preventDefault()}
           >
-            {dates.map(({ day, all }) => (
+            {dates.map(({ day, all, placement }) => (
               <div
                 className={
                   'col ' +
                   (day === now.day ? 'today ' : '') +
                   (day === date ? 'chosen ' : '') +
-                  (wd(day) >= 5 ? 'weekend ' : '') +
-                  (view === 'both' ? 'split' : '')
+                  (wd(day) >= 5 ? 'weekend ' : '')
                 }
                 key={day}
                 onPointerDown={(e) => begin(e, day)}
               >
-                {gap && gap.day === day && view === 'both' && (
+                {gap && gap.day === day && (
                   <button
                     className="gapSlot"
                     style={box(gap)}
@@ -332,19 +295,24 @@ export function Calendar({
                     </small>
                   </button>
                 )}
-                {all.map((h) => {
+                {all.map((h, index) => {
                   const { e, lane } = h
                   const Icon = icons[e.kind] || Heart
                   const px = ((h.end - h.start) / 60) * hour
                   const overnight = e.end > 1440
                   const long = px >= 97,
                     shared = lane === 'both'
-                  const inactive = drag?.item?.e.id === e.id && drag?.item?.day === h.day
+                  const inactive =
+                    drag?.item?.lane === lane && drag?.item?.e.id === e.id && drag?.item?.day === h.day
                   return (
                     <div
                       className="eventWrap"
-                      key={e.id + ':' + h.day}
-                      style={{ ...box(h), ...place(all, h, view), opacity: inactive ? 0.35 : 1 }}
+                      key={lane + ':' + e.id + ':' + h.day}
+                      style={{
+                        ...box(h),
+                        ...placement[index],
+                        opacity: inactive ? 0.35 : 1,
+                      }}
                     >
                       <button
                         className={
@@ -353,6 +321,11 @@ export function Calendar({
                           (shared ? ' shared' : '') +
                           (long ? ' tall' : '') +
                           (px < 52 ? ' tiny' : '')
+                        }
+                        style={
+                          long
+                            ? { backgroundPosition: '0 ' + -(2 + ((h.start % 60) * hour) / 60) + 'px' }
+                            : undefined
                         }
                         title={data[lane].name + ' · ' + e.title + ' · ' + rangeText(e)}
                         onPointerDown={(ev) => begin(ev, day, h, 'move')}
@@ -371,54 +344,55 @@ export function Calendar({
                           endText(e.end)
                         }
                       >
-                        {long && (
-                          <div className="eIcons">
-                            <Icon size={18} />
-                            {!!e.days.length && <Repeat2 size={13} />}
-                          </div>
-                        )}
-                        <b>
-                          {!long && (
-                            <Icon
-                              className="inlineActivity"
-                              size={14}
-                              fill={shared && Icon === Heart ? 'currentColor' : 'none'}
-                              aria-hidden
-                            />
+                        <div className="eventInfo">
+                          {long && (
+                            <div className="eIcons">
+                              <Icon size={18} />
+                              <span className="eventOwner">{shared ? 'Cả hai' : data[lane].name}</span>
+                              {!!e.days.length && <Repeat2 size={13} />}
+                            </div>
                           )}
-                          {e.title}
-                          {overnight && !h.morning && px < 52 && <sup className="nightMark">+1</sup>}
-                        </b>
-                        {overnight && px >= 52 ? (
-                          <span className="nightNote">
-                            {h.morning ? (
-                              <>
-                                Đến {fmt(h.end)}
-                                {long && <small>Từ {fmt(e.start)} hôm trước</small>}
-                              </>
-                            ) : (
-                              <>
-                                {fmt(e.start)} → {fmt(e.end - 1440)} <em>+1</em>
-                              </>
+                          <div className="eventTitle">
+                            <b>
+                              {!long && (
+                                <Icon
+                                  className="inlineActivity"
+                                  size={14}
+                                  fill={shared && Icon === Heart ? 'currentColor' : 'none'}
+                                  aria-hidden
+                                />
+                              )}
+                              {e.title}
+                              {overnight && !h.morning && px < 52 && <sup className="nightMark">+1</sup>}
+                            </b>
+                            {!long && (
+                              <span className="eventOwner">{shared ? 'Cả hai' : data[lane].name}</span>
                             )}
-                          </span>
-                        ) : (
-                          !overnight &&
-                          px >= 42 && (
-                            <span className="eventTime">
-                              {fmt(e.start)}
-                              <i> – </i>
-                              {fmt(e.end)}
+                          </div>
+                          {overnight && px >= 52 ? (
+                            <span className="nightNote">
+                              {h.morning ? (
+                                <>
+                                  Đến {fmt(h.end)}
+                                  {long && <small>Từ {fmt(e.start)} hôm trước</small>}
+                                </>
+                              ) : (
+                                <>
+                                  {fmt(e.start)} → {fmt(e.end - 1440)} <em>+1</em>
+                                </>
+                              )}
                             </span>
-                          )
-                        )}
-                        {h.morning && px > 235 && (
-                          <span className="dawnFoot" aria-hidden="true">
-                            <Icon size={15} />
-                            <strong>{e.title}</strong>
-                            <span>{fmt(h.end)}</span>
-                          </span>
-                        )}
+                          ) : (
+                            !overnight &&
+                            px >= 42 && (
+                              <span className="eventTime">
+                                {fmt(e.start)}
+                                <i> – </i>
+                                {fmt(e.end)}
+                              </span>
+                            )
+                          )}
+                        </div>
                         {(!overnight || h.morning) && can(lane) && px > 26 && (
                           <span className="handle" onPointerDown={(ev) => begin(ev, day, h, 'resize')} />
                         )}

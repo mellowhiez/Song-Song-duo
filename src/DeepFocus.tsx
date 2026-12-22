@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
+import { createPortal } from 'react-dom'
 import {
+  BriefcaseBusiness,
+  BookOpen,
+  ChevronRight,
+  History,
+  Coins,
   Timer,
   Play,
   Pause,
@@ -24,6 +30,7 @@ import type { TogetherAPI } from './together.ts'
 import {
   restTime,
   breakMs,
+  sourceTotals,
   displayClock,
   spentText,
   hourMs,
@@ -126,6 +133,7 @@ function useWallet(api: TogetherAPI, visible: boolean, version: string) {
     received: snapshot?.received ?? 0,
     rest: snapshot ? restTime(snapshot.wallet, now - snapshot.received) : 0,
     current,
+    earned: snapshot && sourceTotals(snapshot.wallet, now - snapshot.received),
     error,
     busy,
     act: (action: FocusAction, minutes: number | null = null) =>
@@ -139,14 +147,29 @@ export function DeepFocus({
   open,
   close,
   version,
+  counterTarget,
+  showCoins,
+  walletOpen,
 }: {
   api: TogetherAPI
   visible: boolean
   open: () => void
   close: () => void
   version: string
+  counterTarget: HTMLDivElement | null
+  showCoins: () => void
+  walletOpen: boolean
 }) {
-  const { wallet: w, received, rest, current, error, busy, act } = useWallet(api, visible, version)
+  const {
+    wallet: w,
+    received,
+    rest,
+    current,
+    earned,
+    error,
+    busy,
+    act,
+  } = useWallet(api, visible || walletOpen, version)
   const sound = useFocusSound(api.scope, w, received, visible)
   const [pomo, selectPomo] = useState(false)
   const resting = rest > 0
@@ -176,11 +199,27 @@ export function DeepFocus({
   const progress = resting ? 1 - rest / breakMs : done ? 1 : active ? 1 - left / duration : 0
   const coins = current?.coins
   const track = current?.progress ?? 0
+  const counter = (
+    <button
+      className="coinCounter"
+      type="button"
+      aria-label={coins === undefined ? 'Ví coin' : 'Ví coin · ' + coins + ' coin'}
+      title="Xem coin đã tích lũy"
+      onClick={showCoins}
+    >
+      <Coin />
+      <span className="coinNumber" aria-live="polite" aria-atomic="true">
+        <b key={coins}>{coins?.toLocaleString('vi-VN') ?? '–'}</b> coin
+      </span>
+      <ChevronRight size={15} aria-hidden />
+    </button>
+  )
   useEffect(() => {
     ask(false)
   }, [visible, w?.rev])
   return (
     <>
+      {counterTarget ? createPortal(counter, counterTarget) : counter}
       <button
         type="button"
         className={'focusLink' + (active ? ' live' : '') + (done ? ' complete' : '')}
@@ -189,7 +228,7 @@ export function DeepFocus({
           open()
         }}
         aria-label="Deep Focus"
-        title="Deep Focus và ví coin"
+        title="Deep Focus"
       >
         {resting ? (
           <Coffee size={18} />
@@ -211,13 +250,88 @@ export function DeepFocus({
             </>
           )}
         </strong>
-        {!active && !resting && (
-          <span className="miniWallet">
-            <Coin />
-            <b key={coins}>{coins ?? '–'}</b>
-          </span>
-        )}
       </button>
+      {walletOpen && (
+        <Dialog title="Ví coin của bạn" className="pairSheet walletSheet" close={close}>
+          {current && earned ? (
+            <>
+              <section className="coinSummary">
+                <div className="walletAmount">
+                  <Coin />
+                  <b>{current.coins.toLocaleString('vi-VN')}</b> coin
+                </div>
+                <div className="nextCoin">
+                  <span>Coin tiếp theo</span>
+                  <b>{Math.floor(track / 60000)}/60 phút</b>
+                </div>
+                <div
+                  className="coinTrack"
+                  role="progressbar"
+                  aria-label="Tiến độ tích coin"
+                  aria-valuenow={Math.floor(track / 60000)}
+                  aria-valuemax={60}
+                >
+                  <i style={{ transform: 'scaleX(' + track / hourMs + ')' }} />
+                </div>
+              </section>
+              <section className="earningList">
+                <h3>Coin đã tích lũy</h3>
+                {[
+                  { name: 'Đi làm', ms: earned.job, Icon: BriefcaseBusiness },
+                  { name: 'Học tập', ms: earned.study, Icon: BookOpen },
+                  { name: 'Deep Focus', ms: earned.focus, Icon: Timer },
+                  ...(earned.previous
+                    ? [{ name: 'Trước khi phân loại', ms: earned.previous, Icon: History }]
+                    : []),
+                ].map(({ name, ms, Icon }) => (
+                  <div className="earningRow" key={name}>
+                    <span className="sourceIcon">
+                      <Icon size={18} />
+                    </span>
+                    <div>
+                      <strong>{name}</strong>
+                      <small>{spentText(ms)}</small>
+                    </div>
+                    <b>{Math.floor(ms / hourMs).toLocaleString('vi-VN')} coin</b>
+                  </div>
+                ))}
+                {earned.combined > 0 && (
+                  <div className="earningRow">
+                    <span className="sourceIcon">
+                      <Coins size={18} />
+                    </span>
+                    <div>
+                      <strong>Gộp phút lẻ</strong>
+                      <small>Từ các hoạt động trên</small>
+                    </div>
+                    <b>{earned.combined} coin</b>
+                  </div>
+                )}
+              </section>
+              <div className="walletExplain">
+                <p>Cứ đủ 60 phút được 1 coin. Phút lẻ cộng dồn qua các ngày.</p>
+                <p>Thời gian trùng chỉ tính một lần, ưu tiên Đi làm, rồi Học tập, sau cùng là Deep Focus.</p>
+              </div>
+            </>
+          ) : (
+            !error && (
+              <div className="focusWaiting">
+                <LoaderCircle className="spin" size={20} />
+                Đang đồng bộ…
+              </div>
+            )
+          )}
+          {error && (
+            <div className="focusError" role="alert">
+              {error}
+              <button onClick={() => act('sync')} disabled={busy}>
+                <RotateCcw size={15} />
+                Đồng bộ lại
+              </button>
+            </div>
+          )}
+        </Dialog>
+      )}
       {visible && (
         <Dialog
           title="Deep Focus"

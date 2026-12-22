@@ -263,23 +263,29 @@ export function Editor({
         </div>
       )}
       {!hit ? (
-        <Seg
-          value={lane}
-          onChange={(k) => {
-            setLane(k)
-            warn('')
-          }}
-          id="owner"
-          options={lanes
-            .filter((k) => me === 'demo' || k === me || k === 'both')
-            .map((k) => [
-              k,
+        <label className="participants">
+          <span>Người tham gia</span>
+          <select
+            value={lane}
+            onChange={(ev) => {
+              const next = ev.target.value as Lane
+              if (next === 'both' || next === me || me === 'demo') {
+                setLane(next)
+                warn('')
+              }
+            }}
+          >
+            <option value="both">Cả hai</option>
+            {me === 'demo' ? (
               <>
-                <Dot book={s[k]} />
-                {s[k].name}
-              </>,
-            ])}
-        />
+                <option value="a">{s.a.name}</option>
+                <option value="b">{s.b.name}</option>
+              </>
+            ) : (
+              <option value={me}>Chỉ mình</option>
+            )}
+          </select>
+        </label>
       ) : (
         <div className="between">
           <span className="row">

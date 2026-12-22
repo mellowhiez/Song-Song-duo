@@ -3,7 +3,6 @@ import { motion, useReducedMotion } from 'motion/react'
 import { CalendarDays, ChevronRight, Repeat2, ArrowRight, Plus } from 'lucide-react'
 import {
   type State,
-  type Lane,
   type Segment,
   type Hit,
   fmt,
@@ -17,6 +16,7 @@ import {
   rangeText,
 } from './engine.ts'
 import { monthGrid, monthPreview } from './period.ts'
+import { timeColumns } from './layout.ts'
 import { icons, Dot } from './ui.tsx'
 
 type Props = {
@@ -25,7 +25,6 @@ type Props = {
   mobile: boolean
   date: string
   today: string
-  view: Lane
   direction: number
   select: (day: string) => void
   step: (delta: number) => void
@@ -93,7 +92,7 @@ function DayEntries({
                 <span className="ovTime">{agendaTime(h)}</span>
               </span>
               <span className="ovWho" title={owner.name}>
-                {owner.name}
+                {h.lane === 'both' ? 'Cả hai' : owner.name}
               </span>
               <ChevronRight size={15} />
             </button>
@@ -103,15 +102,19 @@ function DayEntries({
     </section>
   )
 }
-function WeekBars({ items, view, data }: { items: Segment[]; view: Lane; data: State }) {
-  // Individual lanes sit side by side, shared appointments span both.
+function WeekBars({ items, data }: { items: Segment[]; data: State }) {
+  const layout = timeColumns(items)
   return (
     <span className="ovRail" aria-hidden="true">
-      {items.map((h) => (
+      {items.map((h, index) => (
         <i
           key={occurrenceKey(h)}
-          className={'tone-' + data[h.lane].color + ' lane-' + (view === 'both' ? h.lane : 'both')}
-          style={{ top: (100 * h.start) / 1440 + '%', height: (100 * (h.end - h.start)) / 1440 + '%' }}
+          className={'tone-' + data[h.lane].color}
+          style={{
+            ...layout[index],
+            top: (100 * h.start) / 1440 + '%',
+            height: (100 * (h.end - h.start)) / 1440 + '%',
+          }}
         />
       ))}
     </span>
@@ -123,7 +126,6 @@ export function Overview({
   period,
   mobile,
   today,
-  view,
   direction,
   select,
   step,
@@ -136,8 +138,8 @@ export function Overview({
   const stamp = weekly ? week(date)[0] : date.slice(0, 7)
   const cells = useMemo(() => {
     const span = weekly ? week(stamp) : monthGrid(stamp + '-01')
-    return span.map((day) => ({ day, items: hits(data, day, view) }))
-  }, [data, view, stamp, weekly])
+    return span.map((day) => ({ day, items: hits(data, day) }))
+  }, [data, stamp, weekly])
   const selected = cells.find((c) => c.day === date)!
   const grid = useRef<HTMLDivElement>(null)
   const scroll = useRef<HTMLDivElement>(null)
@@ -237,7 +239,7 @@ export function Overview({
                 {weekly && <span className="ovShort">{short[wd(day)]}</span>}
                 <span className="ovNumber">{Number(day.slice(-2))}</span>
                 {weekly ? (
-                  <WeekBars items={items} data={data} view={view} />
+                  <WeekBars items={items} data={data} />
                 ) : mobile ? (
                   <span className="ovDots" aria-hidden="true">
                     {lanes
@@ -272,14 +274,12 @@ export function Overview({
         </motion.div>
         {mobile && (
           <div className="ovLegend">
-            {lanes
-              .filter((l) => view === 'both' || l === 'both' || l === view)
-              .map((l) => (
-                <span key={l}>
-                  <Dot book={data[l]} />
-                  {data[l].name}
-                </span>
-              ))}
+            {lanes.map((l) => (
+              <span key={l}>
+                <Dot book={data[l]} />
+                {l === 'both' ? 'Cả hai' : data[l].name}
+              </span>
+            ))}
           </div>
         )}
       </div>

@@ -10,6 +10,10 @@ export type Wallet = {
   today: number
   focus: number
   total: number
+  jobTotal: number
+  studyTotal: number
+  focusTotal: number
+  onJob: boolean
   working: boolean
   server: number
   next: number
@@ -29,6 +33,18 @@ export function spentText(ms: number) {
   const m = Math.floor(ms / 60000)
   if (m === 0 && ms > 0) return 'Dưới 1 phút'
   return m < 60 ? m + ' phút' : Math.floor(m / 60) + ' giờ' + (m % 60 ? ' ' + (m % 60) + ' phút' : '')
+}
+// Assign simultaneous minutes in the same order as the server. The balance
+// still includes partial hours across all sources.
+export function sourceTotals(w: Wallet, elapsed: number) {
+  const through = Math.min(Math.max(0, elapsed), Math.max(0, w.next - w.server))
+  const job = (w.jobTotal ?? 0) + (w.working && w.onJob ? through : 0)
+  const study = (w.studyTotal ?? 0) + (w.working && !w.onJob ? through : 0)
+  const focus = (w.focusTotal ?? 0) + (!w.working && w.mode === 'running' ? Math.min(through, w.left) : 0)
+  const previous = Math.max(0, w.total - (w.jobTotal ?? 0) - (w.studyTotal ?? 0) - (w.focusTotal ?? 0))
+  const values = [job, study, focus, previous]
+  const combined = Math.floor(values.reduce((sum, n) => sum + (n % hourMs), 0) / hourMs)
+  return { job, study, focus, previous, combined }
 }
 // Local ticks interpolate one server snapshot. The ledger never accepts local times.
 export function projectFocus(w: Wallet, elapsed: number) {

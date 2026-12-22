@@ -1,5 +1,4 @@
 .focusLink,
-.miniWallet,
 .goldPaw,
 .focusBalance,
 .focusWaiting,
@@ -38,15 +37,6 @@
 .focusLink.complete {
   background: #e2f9ed;
   color: #176545;
-}
-.miniWallet {
-  gap: 4px;
-  margin-left: 3px;
-  padding-left: 8px;
-  border-left: 1px solid #7664bd45;
-}
-.miniWallet b {
-  animation: coinAppear 0.36s ease-out;
 }
 .goldPaw {
   display: inline-flex;
@@ -349,13 +339,6 @@
   .tools .focusLink .deepWord {
     display: none;
   }
-  .top:has(.focusLink) .profiles {
-    gap: 13px;
-    padding-left: 15px;
-  }
-  .top:has(.focusLink) .person {
-    min-width: 90px;
-  }
   .top:has(.focusLink) {
     gap: 18px;
   }
@@ -380,21 +363,6 @@
     font-size: 0.86rem;
     gap: 6px;
     min-width: 0;
-  }
-  .miniWallet {
-    margin: 0;
-    padding-left: 6px;
-    gap: 4px;
-  }
-  .miniWallet .goldPaw {
-    width: 17px;
-    height: 17px;
-  }
-  .miniWallet b {
-    max-width: 4.1ch;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 0.79rem;
   }
 }
 @media (max-width: 370px) {

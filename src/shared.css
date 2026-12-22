@@ -1,0 +1,436 @@
+.sharedRow,
+.sharedStatus,
+.sharedLegend,
+.coinCounter,
+.eventTitle,
+.participants,
+.earningRow,
+.walletAmount,
+.nextCoin,
+.todayEntry {
+  display: flex;
+  align-items: center;
+}
+.sharedStatus,
+.coinCounter {
+  white-space: nowrap;
+  flex: none;
+  gap: 7px;
+  height: 40px;
+}
+.sharedStatus {
+  font-size: 0.93rem;
+}
+.sharedStatus strong {
+  font-weight: 670;
+}
+.sharedStatus svg:first-child {
+  color: var(--accent);
+}
+.sharedStatus span {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 480;
+  padding-left: 4px;
+}
+.sharedStatus svg:last-child {
+  color: var(--muted);
+}
+.sharedRow {
+  justify-content: space-between;
+  flex: none;
+  padding-bottom: 9px;
+}
+.sharedLegend {
+  gap: 18px;
+}
+.sharedLegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.currentFree {
+  color: var(--meadow, var(--accent));
+  font-weight: 630;
+}
+.currentList h3 {
+  margin: 12px 0 8px;
+  font-size: 0.95rem;
+}
+.currentList div:first-child h3 {
+  margin-top: 0;
+}
+.todayEntry {
+  gap: 9px;
+  background: var(--t);
+  color: var(--fg);
+  margin-bottom: 7px;
+  border-radius: 13px;
+  text-align: left;
+  padding: 12px 14px;
+  width: 100%;
+}
+.todayEntry span {
+  display: grid;
+  margin-right: auto;
+  min-width: 0;
+}
+.todayEntry small {
+  font-variant-numeric: tabular-nums;
+}
+.todayEntry em {
+  font-style: normal;
+  font-size: 0.8rem;
+  font-weight: 630;
+  max-width: 29%;
+}
+.participants {
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 0.89rem;
+  font-weight: 570;
+}
+.participants select {
+  outline-offset: 4px;
+  cursor: pointer;
+  background: var(--light);
+  color: var(--text);
+  min-height: 40px;
+  border: 0;
+  border-radius: 11px;
+  padding: 0 10px;
+  max-width: 60%;
+  font-size: 1rem;
+}
+.eventInfo {
+  display: contents;
+}
+.event.tall {
+  overflow: clip;
+  background-image: linear-gradient(color-mix(in srgb, var(--bar) 13%, transparent) 1px, transparent 1px);
+  background-size: 100% var(--hour);
+}
+.event.tall .eventInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  position: sticky;
+  top: 61px;
+}
+@media (max-width: 979px) {
+  .event.tall .eventInfo {
+    top: 9px;
+  }
+  .event.tall {
+    padding-bottom: 10px;
+  }
+}
+.eventTitle {
+  gap: 6px;
+  justify-content: space-between;
+  min-width: 0;
+}
+.eventTitle b {
+  min-width: 0;
+}
+.event .eIcons {
+  gap: 6px;
+}
+.event .eIcons svg {
+  flex: none;
+}
+.event .eIcons .eventOwner {
+  margin-right: auto;
+}
+.event .eventOwner {
+  font-size: 0.72rem;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  font-weight: 580;
+  display: inline-block;
+  white-space: nowrap;
+  max-width: 44%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.event .eIcons .eventOwner {
+  max-width: 100%;
+}
+@container (max-width:108px) {
+  .eventTitle .eventOwner {
+    display: none;
+  }
+  .event .eIcons {
+    gap: 4px;
+  }
+  .event .eIcons .eventOwner {
+    font-size: 0.665rem;
+  }
+  .event .eIcons svg + span + svg {
+    display: none;
+  }
+}
+@container (max-width:68px) {
+  .event .eIcons svg:first-child {
+    display: none;
+  }
+  .event.tall .eIcons {
+    margin-bottom: 0;
+  }
+  .event.shared {
+    padding-left: 6px;
+    padding-right: 3px;
+  }
+}
+@container (min-width:180px) {
+  .event .eventOwner {
+    padding: 2px 7px;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--bar) 12%, transparent);
+  }
+  .event .eIcons .eventOwner {
+    margin-right: 0;
+    margin-left: auto;
+  }
+  .event .eIcons svg + span + svg {
+    order: -1;
+  }
+  .event .eIcons svg:first-child {
+    order: -2;
+  }
+  .event.tiny .eventOwner {
+    padding-block: 0;
+  }
+}
+.coinCounter,
+.coinSummary {
+  --goldInk: #8b4912;
+  --goldLight: #fff5df;
+  --goldEdge: #f6d59b;
+  --goldMuted: #9a5a20;
+}
+[data-theme='dark'] :is(.coinCounter, .coinSummary) {
+  --goldInk: #ffdc98;
+  --goldLight: #432f24;
+  --goldEdge: #805332;
+  --goldMuted: #e7bc8e;
+}
+.coinCounter {
+  padding: 0 10px 0 11px;
+  gap: 7px;
+  color: var(--goldInk);
+  background: var(--goldLight);
+  border: 1px solid var(--goldEdge);
+  border-radius: 40px;
+}
+.coinCounter > svg {
+  opacity: 0.76;
+  margin-left: -3px;
+}
+.coinCounter .goldPaw {
+  margin-top: -2px;
+  transition: transform 0.35s cubic-bezier(0.22, 0.8, 0.2, 1.4);
+}
+.coinNumber {
+  font-size: 0.87rem;
+  font-weight: 610;
+}
+.coinNumber b {
+  display: inline-block;
+  font-size: 0.98rem;
+  font-weight: 730;
+  font-variant-numeric: tabular-nums;
+  animation: coinAppear 0.38s ease-out;
+}
+@media (hover: hover) {
+  .coinCounter:hover .goldPaw {
+    transform: rotate(10deg) translateY(-1px);
+  }
+  .sharedStatus:hover strong {
+    color: var(--accent);
+  }
+}
+.walletSheet .sheetMain {
+  gap: 14px;
+  padding-bottom: max(22px, env(safe-area-inset-bottom));
+}
+.coinSummary {
+  background:
+    radial-gradient(ellipse at 50% -70%, color-mix(in srgb, #ffb62e 30%, transparent), transparent 80%),
+    var(--goldLight);
+  border: 1px solid var(--goldEdge);
+  border-radius: 21px;
+  padding: 24px 20px 20px;
+  color: var(--goldInk);
+}
+.walletAmount {
+  justify-content: center;
+  gap: 8px;
+  font-size: 1.35rem;
+  letter-spacing: -0.035em;
+  font-weight: 660;
+}
+.walletAmount .goldPaw {
+  width: 40px;
+  height: 40px;
+  margin: 0 6px 4px 0;
+  box-shadow:
+    inset 0 0 0 1px #f1a535,
+    inset 0 0 0 4px #ffea97,
+    0 3px 0 #c27624,
+    0 5px 10px #d68c2236;
+}
+.walletAmount b {
+  font-variant-numeric: tabular-nums;
+  font-size: 2.65rem;
+  line-height: 1.17;
+  letter-spacing: -0.06em;
+  animation: coinAppear 0.33s ease-out;
+}
+.nextCoin {
+  margin-top: 21px;
+  justify-content: space-between;
+  color: var(--goldMuted);
+  font-size: 0.82rem;
+  font-weight: 550;
+}
+.coinSummary .coinTrack {
+  height: 8px;
+  background: color-mix(in srgb, var(--goldInk) 13%, transparent);
+  margin-top: 8px;
+}
+.earningList h3 {
+  font-size: 1rem;
+  margin: 4px 0;
+}
+.earningRow {
+  gap: 12px;
+  padding: 13px 0;
+  font-size: 0.92rem;
+}
+.earningRow + .earningRow {
+  border-top: 1px solid var(--thin);
+}
+.earningRow div {
+  display: grid;
+  gap: 2px;
+}
+.earningRow strong {
+  font-weight: 625;
+}
+.earningRow small {
+  font-size: 0.79rem;
+  color: var(--muted);
+}
+.earningRow b {
+  font-weight: 680;
+  white-space: nowrap;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.sourceIcon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--todayText);
+}
+.earningRow:nth-of-type(2) .sourceIcon {
+  background: var(--greenBG);
+  color: var(--meadow);
+}
+.earningRow:nth-of-type(3) .sourceIcon {
+  background: #8b67ee21;
+  color: #7550d4;
+}
+[data-theme='dark'] .earningRow:nth-of-type(3) .sourceIcon {
+  color: #c2b5fa;
+}
+.earningRow:nth-of-type(n + 4) .sourceIcon {
+  background: var(--light);
+  color: var(--muted);
+}
+.walletExplain {
+  padding: 13px 15px;
+  background: var(--light);
+  font-size: 0.81rem;
+  line-height: 1.48;
+  border-radius: 15px;
+  color: var(--muted);
+}
+.walletExplain p + p {
+  margin-top: 7px;
+}
+@media (min-width: 980px) {
+  .sharedStatus {
+    padding-left: 23px;
+    border-left: 1px solid var(--hair);
+    border-radius: 0;
+  }
+  .barBottom .sharedLegend {
+    margin-right: 8px;
+  }
+  .toolsRow .periodSwitch {
+    margin-right: 4px;
+  }
+}
+@media (min-width: 980px) and (max-width: 1210px) {
+  .sharedStatus span {
+    display: none;
+  }
+  .sharedStatus {
+    padding-left: 15px;
+    font-size: 0.87rem;
+  }
+}
+@media (max-width: 979px) {
+  .sharedStatus {
+    font-size: 0.89rem;
+    gap: 5px;
+  }
+  .coinCounter {
+    height: 36px;
+    padding-inline: 9px 6px;
+    gap: 6px;
+  }
+  .sharedRow {
+    padding-bottom: 6px;
+  }
+  .sharedStatus span {
+    font-size: 0.75rem;
+  }
+  .sharedStatus svg:first-child {
+    width: 18px;
+  }
+  .sharedRow .coinCounter {
+    margin-left: 4px;
+  }
+  .tableBox {
+    border-top: 1px solid var(--thin);
+  }
+}
+@media (max-width: 365px) {
+  .sharedStatus span {
+    display: none;
+  }
+  .coinNumber {
+    font-size: 0.8rem;
+  }
+  .walletSheet .sheetMain {
+    padding-inline: 14px;
+  }
+  .earningRow {
+    gap: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coinNumber b,
+  .walletAmount b,
+  .coinCounter .goldPaw {
+    animation: none;
+    transition: none;
+  }
+}

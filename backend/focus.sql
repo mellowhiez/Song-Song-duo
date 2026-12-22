@@ -1,4 +1,4 @@
--- Install after supabase.sql. Safe to reapply for the Pomodoro upgrade.
+-- Install after supabase.sql. Safe to reapply for Pomodoro and the source breakdown.
 -- Amounts are milliseconds. No writes to calendar or Auth.
 create table if not exists duo_private.focus_wallets (
   slot text primary key check (slot in ('a','b')),
@@ -14,7 +14,10 @@ create table if not exists duo_private.focus_wallets (
 );
 alter table duo_private.focus_wallets
   add column if not exists pomodoro boolean not null default false,
-  add column if not exists break_until timestamptz;
+  add column if not exists break_until timestamptz,
+  add column if not exists job_bank bigint not null default 0 check (job_bank>=0),
+  add column if not exists study_bank bigint not null default 0 check (study_bank>=0),
+  add column if not exists focus_bank bigint not null default 0 check (focus_bank>=0);
 alter table duo_private.focus_wallets enable row level security;
 revoke all on duo_private.focus_wallets from public,anon,authenticated,service_role;
 insert into duo_private.focus_wallets(slot,since)
@@ -23,12 +26,12 @@ insert into duo_private.focus_wallets(slot,since)
 
 -- Merge overlapping productive appointments. Include yesterday's night work and
 -- match repetition and exceptions against the start date, not the second morning.
-create or replace function duo_private.work_time(p_slot text, p_day date, p_today date)
+create or replace function duo_private.kind_time(p_slot text, p_day date, p_today date, p_kind text)
 returns tstzmultirange language sql stable security invoker set search_path='' as $$
   with tasks as (
     select item as e from public.duo_books b
     cross join lateral jsonb_array_elements(b.payload->'entries') as item
-    where b.slot in (p_slot,'both') and item->>'kind' in ('0','2')
+    where b.slot in (p_slot,'both') and item->>'kind'=p_kind and p_kind in ('0','2')
       and item->>'date' <= p_today::text
       and (coalesce(item->>'until','')='' or item->>'until'>=(p_day-1)::text)
   ), spans as (
@@ -44,6 +47,13 @@ returns tstzmultirange language sql stable security invoker set search_path='' a
                                       base+(e->>'end')::integer*interval '1 minute','[)')), '{}')
   from spans where (e->>'start')::integer between 0 and 1439
     and (e->>'end')::integer-(e->>'start')::integer between 1 and 1440
+$$;
+revoke all on function duo_private.kind_time(text,date,date,text) from public,anon,authenticated,service_role;
+
+-- Preserve the old internal API for existing installs.
+create or replace function duo_private.work_time(p_slot text, p_day date, p_today date)
+returns tstzmultirange language sql stable security invoker set search_path='' as $$
+ select duo_private.kind_time(p_slot,p_day,p_today,'0')+duo_private.kind_time(p_slot,p_day,p_today,'2')
 $$;
 revoke all on function duo_private.work_time(text,date,date) from public,anon,authenticated,service_role;
 
@@ -66,6 +76,9 @@ declare
   first_day timestamptz;
   elapsed integer := 0;
   remaining integer;
+  job tstzmultirange;
+  study tstzmultirange;
+  extra_focus tstzmultirange;
   work tstzmultirange;
   focused tstzmultirange;
   productive tstzmultirange;
@@ -133,19 +146,27 @@ begin
   if w.mode='running' then
     focused:=focused+tstzmultirange(tstzrange(w.started,w.started+elapsed*interval '1 millisecond','[)'));
   end if;
-  work:=duo_private.work_time(who,w.since,today);
+  -- Attribute each elapsed minute to one source. Overlap never changes total credit.
+  job:=duo_private.kind_time(who,w.since,today,'0');
+  study:=duo_private.kind_time(who,w.since,today,'2')-job;
+  work:=job+study;
+  extra_focus:=focused-work;
   productive:=work+focused;
   -- Freeze prior days once, retain only today's actual focus slices. A session
   -- still running over midnight keeps its original start time until it stops.
   if w.since<today then
     prior_window:=tstzmultirange(tstzrange(first_day,midnight,'[)'));
     w.bank:=w.bank+duo_private.span_ms(productive*prior_window);
+    w.job_bank:=w.job_bank+duo_private.span_ms(job*prior_window);
+    w.study_bank:=w.study_bank+duo_private.span_ms(study*prior_window);
+    w.focus_bank:=w.focus_bank+duo_private.span_ms(extra_focus*prior_window);
     w.since:=today;
     w.spans:=w.spans*tstzmultirange(tstzrange(midnight,null,'[)'));
     changed:=true;
   end if;
   if changed then
     update duo_private.focus_wallets set since=w.since,bank=w.bank,spans=w.spans,rev=w.rev,
+      job_bank=w.job_bank,study_bank=w.study_bank,focus_bank=w.focus_bank,
       mode=w.mode,minutes=w.minutes,left_ms=w.left_ms,started=w.started,
       pomodoro=w.pomodoro,break_until=w.break_until where slot=who;
   end if;
@@ -154,11 +175,15 @@ begin
   today_ms:=duo_private.span_ms(productive*today_window);
   -- The browser may animate locally until the next change in earning rate.
   select min(case when lower(r)>stamp then lower(r) else upper(r) end)
-    into until_change from unnest(work) r where upper(r)>stamp;
+    into until_change from (select unnest(job) as r union all select unnest(study)) x where upper(r)>stamp;
   return jsonb_build_object('rev',w.rev,'stale',stale,'mode',w.mode,'minutes',w.minutes,
     'pomodoro',w.pomodoro,'breakUntil',(extract(epoch from w.break_until)*1000)::bigint,
     'left',remaining,'server', (extract(epoch from stamp)*1000)::bigint,
     'today',today_ms,'focus',focus_ms,'total',w.bank+today_ms,
+    'jobTotal', w.job_bank+duo_private.span_ms(job*today_window),
+    'studyTotal',w.study_bank+duo_private.span_ms(study*today_window),
+    'focusTotal',w.focus_bank+duo_private.span_ms(extra_focus*today_window),
+    'onJob',job @> stamp,
     'working',work @> stamp,'next',(extract(epoch from least(until_change,midnight+interval '1 day'))*1000)::bigint);
 end;
 $$;

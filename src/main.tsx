@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, type ReactNode } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { motion, AnimatePresence, MotionConfig } from 'motion/react'
 import {
@@ -25,11 +25,9 @@ import {
   type Entry,
   type State,
   type Book,
-  type Person,
   type Lane,
   type Hit,
   type TimeSlot,
-  people,
   lanes,
   validBook,
   entry,
@@ -42,11 +40,11 @@ import {
   shift,
   rangeLabel,
   dayLabel,
-  endText,
+  rangeText,
   vnNow,
   hits,
 } from './engine.ts'
-import { Brand, Avatar, Dialog, Dot, Seg } from './ui.tsx'
+import { Brand, Dialog, Dot, Seg } from './ui.tsx'
 import { Editor, Settings, Finder, type FormModel, type Pref } from './Dialogs.tsx'
 import { Calendar } from './Calendar.tsx'
 import { Overview } from './Overview.tsx'
@@ -68,9 +66,11 @@ import './notifications.css'
 import { PasswordSheet } from './PasswordForm.tsx'
 import './passwords.css'
 import './overview.css'
+import './shared.css'
 const periodKey = 'ss:calendar-period:' + location.pathname
 type View =
   | 'focus'
+  | 'coins'
   | 'password'
   | 'backup'
   | 'notifications'
@@ -91,10 +91,6 @@ function useMobile() {
     return () => m.removeEventListener('change', change)
   }, [])
   return mobile
-}
-function status(s: State, l: Person, clock: ReturnType<typeof vnNow>) {
-  const h = hits(s, clock.day, l).find((h) => h.start <= clock.minutes && clock.minutes < h.end)
-  return h ? h.e.title + ' đến ' + endText(h.morning ? h.end : h.e.end) : 'Đang rảnh'
 }
 function Login({
   provider,
@@ -176,7 +172,7 @@ function App() {
     return mobile ? 'day' : 'week'
   })
   const preferred = useRef<number | undefined>(undefined)
-  const [view, filter] = useState<Lane>('both'),
+  const [counterTarget, setCounterTarget] = useState<HTMLDivElement | null>(null),
     [modal, open] = useState<View>(null),
     [form, edit] = useState<FormModel>()
   const [note, notify] = useState<Notice>(),
@@ -356,9 +352,9 @@ function App() {
   function add(slot?: TimeSlot, which?: Lane, template?: Entry) {
     const min = date === clock.day ? Math.min(1380, Math.ceil(clock.minutes / 15) * 15) : 480
     const { day, start, end } = slot ?? { day: date, start: min, end: min + 60 }
-    const lane = which && can(which) ? which : view !== 'both' && can(view) ? view : me === 'b' ? 'b' : 'a'
+    const lane = which && can(which) ? which : 'both'
     const draft = entry(day, start, end, {
-      kind: lane === 'both' ? 5 : 0,
+      kind: which === 'both' ? 5 : 0,
       ...(template ? { title: template.title, note: template.note, kind: template.kind } : {}),
     })
     edit({ draft, lane, rev: s[lane].rev })
@@ -425,7 +421,6 @@ function App() {
       edit(undefined)
       alertUser('')
       notify({ msg, undo: undo ? undefined : { lane: l, book: { ...before, rev: saved.rev } } })
-      if (view !== 'both' && l !== 'both' && view !== l) filter('both')
       return true
     } catch (e) {
       alertUser(
@@ -438,20 +433,16 @@ function App() {
       pending(false)
     }
   }
-  const statusRow = people.map((k) => (
-    <button
-      className="person"
-      key={k}
-      title={s[k].name + ' · ' + status(s, k, clock)}
-      onClick={() => open('status')}
-    >
-      <Avatar book={s[k]} />
-      <span>
-        <b>{s[k].name}</b>
-        <small>{status(s, k, clock)}</small>
-      </span>
+  const agenda = hits(s, clock.day).filter((h) => h.end > clock.minutes)
+  const inProgress = agenda.filter((h) => h.start <= clock.minutes)
+  const statusRow = (
+    <button className="sharedStatus" onClick={() => open('status')} aria-label="Lịch chung hôm nay">
+      <CalendarHeart size={20} />
+      <strong>Lịch chung</strong>
+      <span>{inProgress.length ? 'Đang có lịch' : 'Cùng rảnh'}</span>
+      <ChevronRight size={15} />
     </button>
-  ))
+  )
   const dayView = period === 'day'
   const monthly = period === 'month'
   const overview = monthly || (mobile && !dayView)
@@ -536,6 +527,9 @@ function App() {
       key={provider.pair.scope}
       api={provider.pair}
       visible={modal === 'focus'}
+      walletOpen={modal === 'coins'}
+      counterTarget={mobile ? counterTarget : null}
+      showCoins={() => open('coins')}
       open={() => open('focus')}
       close={close}
       version={me + ':' + s[me].rev + ':' + s.both.rev}
@@ -559,26 +553,6 @@ function App() {
       </button>
     </div>
   )
-  const picker = (
-    <Seg
-      id="view"
-      value={view}
-      onChange={filter}
-      options={[
-        ['both', 'Cả hai'],
-        ...people.map(
-          (k) =>
-            [
-              k,
-              <>
-                <Dot book={s[k]} />
-                {s[k].name}
-              </>,
-            ] as [string, ReactNode],
-        ),
-      ]}
-    />
-  )
   const connected = online && !paused
   const undo = note?.undo
   return (
@@ -586,7 +560,7 @@ function App() {
       <header>
         <div className="wrap top">
           <Brand />
-          <div className="profiles">{statusRow}</div>
+          {!mobile && statusRow}
           <div className={'tools' + (provider.pair ? ' paired' : '')}>
             {!mobile && focusPanel}
             {provider.pair && me !== 'demo' && (
@@ -641,7 +615,6 @@ function App() {
           {!mobile && (
             <>
               {switcher}
-              {picker}
               {actions}
             </>
           )}
@@ -672,12 +645,9 @@ function App() {
                 ))}
               </div>
             )}
-            <div className="filterRow">
-              {picker}
-              <button className="duo" aria-label="Hoạt động hiện tại" onClick={() => open('status')}>
-                <Avatar book={s.a} />
-                <Avatar book={s.b} />
-              </button>
+            <div className="sharedRow">
+              {statusRow}
+              <div className="coinSlot" ref={setCounterTarget} />
             </div>
           </>
         )}
@@ -690,7 +660,6 @@ function App() {
             date={date}
             period={monthly ? 'month' : 'week'}
             mobile={mobile}
-            view={view}
             today={clock.day}
             select={focusDay}
             step={step}
@@ -706,7 +675,6 @@ function App() {
             date={date}
             days={dayView ? [date] : days}
             mobile={mobile}
-            view={view}
             now={clock}
             direction={direction}
             reveal={reveal}
@@ -720,9 +688,14 @@ function App() {
         {mobile && actions}
         {!mobile && (
           <div className="barBottom">
-            <span>
-              <Dot book={s.both} /> Lịch chung
-            </span>
+            <div className="sharedLegend">
+              {lanes.map((l) => (
+                <span key={l}>
+                  <Dot book={s[l]} />
+                  {l === 'both' ? 'Cả hai' : s[l].name}
+                </span>
+              ))}
+            </div>
             {!monthly && (
               <span className="emptyLegend">
                 <i /> Cùng rảnh
@@ -834,23 +807,24 @@ function App() {
             </button>
           }
         >
-          {people.map((k) => {
-            const next = hits(s, clock.day, k).find((h) => h.start > clock.minutes)
-            return (
-              <div key={k} className="status">
-                <div className="row">
-                  <Avatar book={s[k]} />
-                  <b>{s[k].name}</b>
-                </div>
-                <h3>{status(s, k, clock)}</h3>
-                <p className="muted small">
-                  {next
-                    ? 'Tiếp theo · ' + fmt(next.start) + ' · ' + next.e.title
-                    : 'Không có lịch tiếp theo hôm nay.'}
-                </p>
+          <div className="currentList">
+            {!inProgress.length && <p className="currentFree">Hai bạn đang cùng rảnh.</p>}
+            {agenda.length === 0 && <p className="muted small">Hôm nay không còn lịch nào.</p>}
+            {agenda.map((h, i) => (
+              <div key={h.lane + ':' + h.e.id + ':' + h.day}>
+                {i === 0 && inProgress.length > 0 && <h3>Đang diễn ra</h3>}
+                {i === inProgress.length && <h3>Tiếp theo</h3>}
+                <button className={'todayEntry tone-' + s[h.lane].color} onClick={() => inspect(h)}>
+                  <span>
+                    <b>{h.e.title}</b>
+                    <small>{h.morning ? 'Đến ' + fmt(h.end) : rangeText(h.e)}</small>
+                  </span>
+                  <em>{h.lane === 'both' ? 'Cả hai' : s[h.lane].name}</em>
+                  <ChevronRight size={15} />
+                </button>
               </div>
-            )
-          })}
+            ))}
+          </div>
           <p className="muted small">Trạng thái dựa trên lịch đã nhập, theo giờ Việt Nam.</p>
         </Dialog>
       )}

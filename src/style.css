@@ -185,8 +185,6 @@ header {
   border-bottom: 1px solid var(--hair);
 }
 .top,
-.profiles,
-.person,
 .tools,
 .brand,
 .demo,
@@ -216,38 +214,6 @@ header {
 }
 .brand svg {
   margin-left: -4px;
-}
-.profiles {
-  gap: 27px;
-  border-left: 1px solid var(--hair);
-  padding-left: 32px;
-}
-.person {
-  gap: 11px;
-  text-align: left;
-  justify-content: flex-start;
-  min-width: 124px;
-}
-.person > span + span {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-.person b,
-.person small {
-  max-width: 156px;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-.person b {
-  font-weight: 680;
-  font-size: 0.925rem;
-}
-.person small {
-  font-size: 0.8rem;
-  color: var(--muted);
-  font-weight: 470;
 }
 .avatar,
 .eventIcon {
@@ -488,7 +454,7 @@ h1 {
   border-bottom: 1px solid var(--hair);
   display: grid;
   grid-template-columns: var(--axis) repeat(var(--num), minmax(0, 1fr));
-  height: 82px;
+  height: 52px;
 }
 .heading {
   display: flex;
@@ -540,33 +506,6 @@ h1 {
   color: white;
   box-shadow: 0 2px 4px #3258c623;
 }
-.who {
-  width: 100%;
-  display: flex;
-}
-.who > span {
-  flex: 1;
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  justify-content: center;
-  color: var(--muted);
-  font-size: 0.8rem;
-  padding: 0 3px;
-}
-.who > span + span {
-  border-left: 1px solid var(--hair);
-}
-.who strong {
-  font-weight: 570;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
-}
-.who .bullet {
-  width: 7px;
-  height: 7px;
-}
 .calBody {
   display: grid;
   grid-template-columns: var(--axis) 1fr;
@@ -611,15 +550,6 @@ h1 {
 }
 .col.weekend:not(.chosen) {
   background-color: var(--weekend);
-}
-.col.split:before {
-  position: absolute;
-  content: '';
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  border-left: 1px dashed var(--thin);
-  pointer-events: none;
 }
 .eventWrap {
   animation: enterBlock 0.28s cubic-bezier(0.18, 0.84, 0.28, 1.16);
@@ -752,37 +682,6 @@ h1 {
   line-height: 1.35;
   letter-spacing: -0.025em;
   white-space: normal;
-}
-.dawnFoot {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  margin-top: auto;
-  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
-  font-size: 0.78rem;
-  padding: 7px 0 10px;
-}
-.dawnFoot strong {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-.dawnFoot > span {
-  margin-left: auto;
-}
-@container (max-width: 114px) {
-  .dawnFoot {
-    display: grid;
-    gap: 3px;
-    line-height: 1.3;
-  }
-  .dawnFoot svg {
-    display: none;
-  }
-  .dawnFoot > span {
-    margin-left: 0;
-  }
 }
 .nightNote small {
   display: block;
@@ -1009,9 +908,6 @@ h1 {
     box-shadow: 0 5px 14px #19325522;
     transform: translateY(-1px);
     filter: brightness(1.15);
-  }
-  .person:hover .avatar {
-    transform: rotate(-8deg) scale(1.07);
   }
   .event:hover {
     transform: translateY(-1px);
@@ -1516,9 +1412,6 @@ input::-webkit-calendar-picker-indicator {
   .top {
     gap: 20px;
   }
-  .profiles {
-    padding-left: 23px;
-  }
   .wrap {
     padding-inline: 16px;
   }
@@ -1537,7 +1430,6 @@ input::-webkit-calendar-picker-indicator {
     padding-inline: 16px;
     max-width: 740px;
   }
-  .profiles,
   .connection > span {
     display: none;
   }
@@ -1640,35 +1532,10 @@ input::-webkit-calendar-picker-indicator {
     background: var(--solid);
     border-radius: 22px;
   }
-  .filterRow {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin: 15px 0 10px;
-  }
-  .filterRow .seg {
-    flex: 1;
-    padding: 3px;
-  }
   .seg button {
     height: 31px;
     font-size: 0.83rem;
     padding: 0 7px;
-  }
-  .duo {
-    padding: 0 3px;
-    gap: 0;
-  }
-  .duo .avatar {
-    width: 34px;
-    height: 34px;
-  }
-  .duo .avatar + .avatar {
-    margin-left: -8px;
-    box-shadow: 0 0 0 2px var(--surface);
-  }
-  .duo svg {
-    width: 20px;
   }
   .tableBox {
     border: 0;
@@ -1691,10 +1558,6 @@ input::-webkit-calendar-picker-indicator {
   .col.chosen,
   .col.weekend:not(.chosen) {
     background-color: var(--surface);
-  }
-  .who > span {
-    font-size: 0.9rem;
-    color: var(--text);
   }
   .axis span {
     font-size: 0.76rem;
@@ -1891,9 +1754,6 @@ input::-webkit-calendar-picker-indicator {
   }
   .weekNav button {
     height: 48px;
-  }
-  .filterRow {
-    margin: 8px 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {

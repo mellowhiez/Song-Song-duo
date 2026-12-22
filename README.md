@@ -1,6 +1,6 @@
 # Song-Song-duo
 
-**Song song** là lịch tuần dành cho hai người, theo giờ Việt Nam. Cả hai xem được lịch của nhau. Mỗi người sửa lịch riêng của mình và cả hai cùng sửa lịch chung.
+**Song song** hiển thị lịch của hai người trên một dòng thời gian theo giờ Việt Nam. Cả hai xem được mọi hoạt động. Mỗi người sửa lịch riêng của mình và cả hai cùng sửa lịch chung.
 
 **[Đọc cách Song song mã hóa chat và cách giữ mã khi đổi máy](chat/README.md)**
 
@@ -52,6 +52,12 @@ Khi tạo tài khoản, cơ sở dữ liệu xóa giá trị băm của mã và 
 
 [Tài khoản do máy chủ tạo](https://supabase.com/docs/reference/javascript/auth-admin-createuser) · [Giới hạn đăng ký](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook) · [Phân quyền](https://supabase.com/docs/guides/database/postgres/row-level-security) · [Giá và điều kiện tạm dừng](https://supabase.com/pricing)
 
+## Ví coin
+
+Bấm **biểu tượng đồng xu** trên lịch để xem số dư của tài khoản đang đăng nhập. Số này luôn hiển thị kể cả khi đang dùng Focus. Dòng **Đi làm** cho biết số coin từ công việc. Các dòng **Học tập** và **Deep Focus** cho biết số coin từ những khoảng thời gian còn lại. Khi trùng giờ, mỗi phút chỉ được tính một lần theo thứ tự Đi làm, Học tập, Deep Focus.
+
+Mỗi nguồn hiển thị số coin từ các giờ trọn vẹn. Nếu cộng các phút lẻ từ nhiều nguồn được thêm coin, ví sẽ hiện dòng **Gộp phút lẻ**. Ví dụ, làm việc 1 giờ 40 phút và học 30 phút được tổng cộng 2 coin, còn dư 10 phút.
+
 ## Deep Focus và coin
 
 Mở **Focus** ở thanh dưới trên điện thoại hoặc **Deep Focus** ở thanh trên máy tính. Trong **Phiên đơn**, chọn 25, 50, 60, 90 phút hoặc chạm bút chì để đặt từ 1 đến 180 phút. Mỗi người có một ví và một đồng hồ riêng. Bạn có thể đóng ứng dụng sau khi bắt đầu. Khi mở lại, đồng hồ đồng bộ với máy chủ. **Tạm dừng** ngừng tính thời gian Focus. **Kết thúc và lưu** giữ lại phần đã tập trung.
@@ -67,10 +73,12 @@ Bạn có thể thu gọn bảng Focus. Để nghe chuông đúng giờ, giữ t
 - Deep Focus cũng tính vào thời gian hữu ích. Các khoảng trùng nhau chỉ tính một lần. Ví dụ, làm việc từ 08:00 đến 09:00 và bật Focus từ 08:30 đến 09:30 được 1 coin và dư 30 phút.
 - Ví bắt đầu từ đầu ngày bật tính năng theo giờ Việt Nam. Sửa lịch hôm nay có thể tăng hoặc giảm số dư. Các ngày trước được chốt ở lần đồng bộ đầu tiên sau khi hết ngày.
 
-Khi cài máy chủ mới, chạy [backend/focus.sql](backend/focus.sql) sau [backend/supabase.sql](backend/supabase.sql). Nếu đã có ví coin phiên bản trước, chạy lại riêng [backend/focus.sql](backend/focus.sql) để bổ sung Pomodoro và giữ số dư hiện tại. Chạy `npm test` để kiểm tra bộ đếm. Để thử quy tắc thưởng và phân quyền trên cơ sở dữ liệu tạm, cài `@electric-sql/pglite` cục bộ rồi chạy `node tests/focus-db.mjs`.
+Khi cài máy chủ mới, chạy [backend/focus.sql](backend/focus.sql) sau [backend/supabase.sql](backend/supabase.sql). Nếu đã có ví coin phiên bản trước, chạy lại riêng [backend/focus.sql](backend/focus.sql) để bổ sung Pomodoro và chi tiết nguồn coin. Số dư đã chốt từ trước khi phân loại được giữ nguyên. Chạy `npm test` để kiểm tra bộ đếm. Để thử quy tắc thưởng và phân quyền trên cơ sở dữ liệu tạm, cài `@electric-sql/pglite` cục bộ rồi chạy `node tests/focus-db.mjs`.
 
 ## Sử dụng
 
+- **Lịch chung** gộp các hoạt động của hai người vào một lịch. Chỉ những buổi trùng giờ mới xếp cạnh nhau. Chạm **Lịch chung** để xem các hoạt động đang diễn ra và sắp tới trong hôm nay.
+- Khi tạo lịch, **Người tham gia** mặc định là **Cả hai**. Chọn **Chỉ mình** để ghi lịch cho riêng bạn. Người kia vẫn xem được hoạt động. Với lịch Đi làm hoặc Học tập, chỉ người tham gia nhận coin.
 - Chọn **Ngày**, **Tuần** hoặc **Tháng** để thay đổi cách xem. Song song giữ ngày đang chọn khi đổi chế độ và ghi nhớ chế độ xem trên thiết bị. Nếu chưa chọn lần nào, điện thoại mở theo ngày và máy tính mở theo tuần.
 - Hai mũi tên chuyển một ngày, một tuần hoặc một tháng theo chế độ đang xem. Ở chế độ Ngày, bấm sang phải từ Chủ nhật sẽ đến thứ Hai. Khi xem Tuần, lịch giữ nguyên thứ đã chọn. Nếu tháng kế tiếp ngắn hơn, ngày 31 sẽ tạm chuyển về ngày cuối tháng. Bấm nút giữa hai mũi tên để về hôm nay.
 - **Tuần** trên điện thoại hiển thị bảy cột với các khối màu từ 0 đến 24 giờ. Ở chế độ **Tháng**, chấm màu trên điện thoại cho biết hôm đó có lịch của ai. Trên máy tính, ô ngày hiển thị giờ và tên hoạt động. Chọn ngày để xem đủ danh sách, bấm một hoạt động để mở hoặc chọn **Xem ngày** để chuyển sang lịch theo giờ. Trên điện thoại có thể vuốt ngang trên lưới để đổi tuần hoặc tháng.

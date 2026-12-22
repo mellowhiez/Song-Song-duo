@@ -354,21 +354,6 @@
   .periodSwitch .seg button {
     height: 34px;
   }
-  .filterRow {
-    margin: 0 0 8px;
-    gap: 9px;
-  }
-  .filterRow .seg {
-    background: none;
-    padding: 0;
-  }
-  .filterRow .seg i {
-    background: var(--tint);
-    box-shadow: none;
-  }
-  .filterRow .seg button[aria-pressed='true'] {
-    color: var(--todayText);
-  }
   .weekNav {
     margin: 1px 0 8px;
   }
@@ -515,7 +500,7 @@
     color: var(--muted);
   }
   .ovRail {
-    margin: 7px 2px 0;
+    margin: 7px 3px 0;
     background:
       linear-gradient(to bottom, var(--hair) 1px, transparent 1px) 0 0/100% 25%,
       var(--bg);
@@ -534,18 +519,6 @@
     border-radius: 4px;
     background: var(--bar);
     border: 0.5px solid var(--surface);
-  }
-  .ovRail .lane-a {
-    left: 2px;
-    right: 50%;
-  }
-  .ovRail .lane-b {
-    left: 50%;
-    right: 2px;
-  }
-  .ovRail .lane-both {
-    left: 2px;
-    right: 2px;
   }
 }
 @media (max-width: 369px) {
@@ -575,9 +548,6 @@
   }
   .weekNav button {
     height: 44px;
-  }
-  .filterRow {
-    margin-bottom: 5px;
   }
   .periodSwitch {
     margin-bottom: 6px;
