@@ -108,7 +108,7 @@ export function Calendar({
   }, [mobile, hour, mobile ? date : cols[0]])
   useLayoutEffect(() => {
     if (reveal?.day === date) ref.current!.scrollTop = Math.max(0, reveal.minute / 60 - 0.75) * hour
-  }, [reveal])
+  }, [reveal, date, hour])
   function minute(y: number) {
     return cap(Math.round(((y - board.current!.getBoundingClientRect().top) / hour) * 4) * 15, 0, 1440)
   }

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-export type AlertChoice = { chat: boolean; reminder: boolean; minute: number }
+export type AlertChoice = { chat: boolean; reminder: boolean; events: boolean; minute: number }
 type Delivery = 'waiting' | 'accepted' | 'failed' | 'skipped' | null
 type ServerState = AlertChoice & { active: boolean; key: string; test: Delivery }
 export type DeviceState = {
@@ -9,9 +9,21 @@ export type DeviceState = {
   choice: AlertChoice
   key: string
 }
-export const defaultAlerts: AlertChoice = { chat: true, reminder: true, minute: 21 * 60 }
-export const notificationKind = (hash: string): 'chat' | 'pet' | 'test' | null =>
-  hash === '#pet' ? 'pet' : hash === '#chat' ? 'chat' : hash === '#notifications' ? 'test' : null
+export const defaultAlerts: AlertChoice = { chat: true, reminder: true, events: true, minute: 21 * 60 }
+export function notificationKind(
+  hash: string,
+): 'chat' | 'pet' | 'test' | { day: string; minute: number } | null {
+  const event = /^#event\/((?:19|20)\d{2}-\d\d-\d\d)\/(\d{1,4})$/.exec(hash)
+  if (event) {
+    const day = event[1],
+      minute = Number(event[2]),
+      time = Date.parse(day + 'T00:00:00Z')
+    return minute < 1440 && Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === day
+      ? { day, minute }
+      : null
+  }
+  return hash === '#pet' ? 'pet' : hash === '#chat' ? 'chat' : hash === '#notifications' ? 'test' : null
+}
 export function alertSupport() {
   const ios =
     /iP(hone|od|ad)/.test(navigator.userAgent) ||
@@ -53,7 +65,7 @@ export function notifications(db: SupabaseClient, account: string) {
         data.minute >= 0 &&
         data.minute < 1440
       )
-        return data as AlertChoice
+        return { ...data, events: data.events === true } as AlertChoice
     } catch {}
     return defaultAlerts
   }
@@ -93,14 +105,14 @@ export function notifications(db: SupabaseClient, account: string) {
     publicBytes(state.key)
     const active = !!sub && state.active && Notification.permission === 'granted'
     const choice = active
-      ? { chat: state.chat, reminder: state.reminder, minute: state.minute }
+      ? { chat: state.chat, reminder: state.reminder, events: state.events === true, minute: state.minute }
       : localChoice()
     return { active, choice, key: state.key, permission: Notification.permission }
   }
   async function save(choice: AlertChoice, key: string): Promise<DeviceState> {
     const reg = registration
     if (!reg) throw Error('worker')
-    const enabled = choice.chat || choice.reminder
+    const enabled = choice.chat || choice.reminder || choice.events
     if (enabled) {
       // Request permission right inside the button gesture (required by iOS).
       const decision =
@@ -133,6 +145,7 @@ export function notifications(db: SupabaseClient, account: string) {
           !state.active ||
           state.minute !== choice.minute ||
           state.chat !== choice.chat ||
+          state.events !== choice.events ||
           state.reminder !== choice.reminder
         )
           throw Error('settings')

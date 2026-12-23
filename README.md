@@ -170,8 +170,12 @@ Khi cài một dự án mới, chạy [backend/together.sql](backend/together.sq
 Mỗi người bật riêng trên từng thiết bị sau khi đăng nhập. Chỉ bật trên máy riêng. Khi đã cho phép thông báo, điện thoại có thể nhận tin ngay cả khi web đang đóng.
 
 1. Trên iPhone từ iOS 16.4, mở liên kết bằng Safari. Chọn **Chia sẻ → Thêm vào Màn hình chính**, bật **Mở dưới dạng ứng dụng web** nếu có, rồi chọn **Thêm**. Mở Song song từ biểu tượng vừa tạo. Trên Android, có thể dùng Chrome.
-2. Đăng nhập vào lịch, vào **Cài đặt → Thông báo**. Chọn **Tin nhắn mới**, **Nhắc điểm danh** hoặc cả hai. Nếu bật nhắc, chọn giờ theo giờ Việt Nam, mặc định 21 giờ.
-3. Bấm **Bật trên máy này**, chọn **Cho phép**, rồi bấm **Gửi thông báo thử**. Kiểm tra Trung tâm thông báo. Khi đổi giờ hoặc loại thông báo, bấm **Lưu thay đổi**. Để ngừng nhận, gạt tắt cả hai và xác nhận tắt hoặc đăng xuất.
+2. Đăng nhập vào lịch, vào **Cài đặt → Thông báo**. Bật riêng **Tin nhắn mới**, **Nhắc hoạt động** và **Nhắc điểm danh** tùy nhu cầu. Nếu bật nhắc điểm danh, chọn giờ theo giờ Việt Nam, mặc định 21 giờ.
+3. Bấm **Bật trên máy này**, chọn **Cho phép**, rồi bấm **Gửi thông báo thử**. Kiểm tra Trung tâm thông báo. Khi đổi giờ hoặc loại thông báo, bấm **Lưu thay đổi**. Để ngừng nhận, gạt tắt cả ba và xác nhận tắt hoặc đăng xuất.
+
+Khi tạo hoặc sửa lịch, bật **Nhắc trước hoạt động** dưới phần thời gian, chọn **5, 10, 15, 30 phút** hoặc **1 giờ** rồi lưu lịch. Mặc định mỗi hoạt động chưa bật nhắc. Khi bật lần đầu, mốc gợi ý là 10 phút. Nếu máy chưa đăng ký, bạn có thể bấm **Bật trên máy này** ngay tại đây. Để hủy nhắc một buổi, sửa buổi đó, tắt công tắc và lưu thay đổi.
+
+Lịch **Chỉ mình** nhắc chủ lịch. Lịch **Cả hai** nhắc cả hai người trên những thiết bị đã bật **Nhắc hoạt động**. Lịch lặp nhắc theo từng buổi. Hoạt động qua đêm chỉ nhắc trước giờ bắt đầu. Ví dụ, lịch 00:05 đặt nhắc trước 10 phút sẽ nhắc lúc 23:55 hôm trước theo giờ Việt Nam. Màn hình khóa chỉ hiện giờ bắt đầu, ẩn tên và ghi chú. Chạm thông báo để mở lịch đúng ngày và khung giờ.
 
 Thông báo trò chuyện chỉ hiện “Bạn có tin nhắn mới.” Chạm để mở chat. Nội dung và khóa chat không được đưa vào thông báo. Chạm lời nhắc để mở Mochi và tự điểm danh. Mỗi thiết bị đã bật sẽ được nhắc theo giờ đã chọn nếu chủ tài khoản còn thiếu lượt trong ngày. Nếu cả hai chưa điểm danh, mỗi người nhận theo cài đặt của mình. Mốc đổi ngày là nửa đêm ở Việt Nam. Thông báo có thể bị trễ hoặc không hiển thị khi mất mạng, máy bật chế độ Tập trung, phiên đăng nhập hết hạn hoặc dịch vụ tạm ngừng.
 
@@ -179,7 +183,9 @@ Thông báo trò chuyện chỉ hiện “Bạn có tin nhắn mới.” Chạm 
 
 Sau khi cài phần chat, triển khai [duo-push](backend/functions/duo-push/index.ts) trên Supabase Edge Functions với `subject` là địa chỉ web của dự án. Đặt `verify_jwt = false` riêng cho hàm này vì nó nhận vé dùng một lần do cơ sở dữ liệu cấp và xác minh khi nhận việc. Không nhận địa chỉ thiết bị hoặc nội dung từ người gọi. Thay `__PROJECT_REF__` trong [backend/notifications.sql](backend/notifications.sql) bằng mã dự án, chạy một lần. Hàm khởi tạo khóa VAPID, lưu phần bí mật trong Vault. Không chép khóa riêng hay quyền máy chủ vào mã giao diện.
 
-Cơ sở dữ liệu lưu thông tin đăng ký nhận thông báo, tùy chọn và phiên đăng nhập gắn với máy. Chỉ công việc đang chờ mới gọi hàm gửi. Máy chủ kiểm tra lịch nhắc mỗi phút và xác nhận lại lượt điểm danh trước khi gửi. Một lần gửi được dịch vụ Web Push chấp nhận chưa đảm bảo máy đã hiển thị. Khi kiểm tra, thử đóng web ở máy nhận rồi gửi một tin từ máy kia. Để thử nhắc, chọn giờ sắp tới trước khi điểm danh.
+Tiếp theo, chạy [backend/event-reminders.sql](backend/event-reminders.sql) một lần để thêm nhắc hoạt động vào lịch kiểm tra mỗi phút. Với dự án đã có thông báo, cập nhật hàm `duo-push` rồi chạy riêng tệp này. Các máy đã đăng ký cần bật thêm **Nhắc hoạt động**.
+
+Cơ sở dữ liệu lưu thông tin đăng ký nhận thông báo, tùy chọn và phiên đăng nhập gắn với máy. Chỉ công việc đang chờ mới gọi hàm gửi. Máy chủ kiểm tra lịch nhắc mỗi phút và kiểm tra lại trạng thái hoạt động hoặc lượt điểm danh trước khi gửi. Một lần gửi được dịch vụ Web Push chấp nhận chưa đảm bảo máy đã hiển thị. Khi kiểm tra, thử đóng web ở máy nhận rồi gửi một tin từ máy kia. Để thử nhắc, chọn giờ sắp tới trước khi điểm danh.
 
 Chạy `npm test` để kiểm tra nội dung và điều hướng của thông báo, `node tests/permissions.mjs` để thử phân quyền và lịch nhắc với PGlite, và `deno run --allow-env --allow-read tests/push-edge.mjs` để thử tạo yêu cầu gửi với đường truyền mô phỏng.
 

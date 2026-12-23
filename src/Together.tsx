@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import { MessageCircle, LoaderCircle, RefreshCw, Check } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { State, Person } from './engine.ts'
-import { Dialog } from './ui.tsx'
+import { Dialog, DialogPresence } from './ui.tsx'
 import type { Overview, TogetherAPI } from './together.ts'
 import { deviceVault, type Vault } from './chatCrypto.ts'
 import { CatBadge } from './Mochi.tsx'
@@ -178,61 +178,63 @@ export function Together({
         <MessageCircle size={20} />
         {unread && <motion.i className="newDot" initial={{ scale: 0 }} animate={{ scale: 1 }} />}
       </button>
-      {journal && live && (
-        <Journal
-          api={api}
-          vault={live}
-          me={me}
-          s={s}
-          today={today}
-          accept={accept}
-          close={close}
-          notice={keyNotice}
-        />
-      )}
-      {(show || journal) && (!info || ((show === 'chat' || journal) && vault === undefined)) && (
-        <Dialog
-          className="pairSheet"
-          close={close}
-          title={journal ? 'Nhật ký hằng ngày' : show === 'pet' ? 'Chuỗi chung' : 'Tin nhắn'}
-        >
-          {offline ? (
-            <>
-              <p>Tạm thời chưa kết nối được. Lịch của hai bạn vẫn được giữ nguyên.</p>
-              <button className="primary" onClick={wake}>
-                <RefreshCw size={17} />
-                Thử lại
-              </button>
-            </>
-          ) : (
-            <p className="row">
-              <LoaderCircle size={18} className="spin" />
-              Đang kết nối…
-            </p>
-          )}
-        </Dialog>
-      )}
-      {show === 'pet' && info && (
-        <Streak s={s} info={info} close={close} checkIn={onCheck} offline={offline} />
-      )}
-      {(show === 'chat' || (journal && !live)) && info && vault !== undefined && (
-        <Chat
-          journal={journal}
-          peerFocused={peerFocused}
-          api={api}
-          s={s}
-          info={info}
-          close={close}
-          vault={live ?? null}
-          unlock={unlock}
-          lock={lock}
-          notice={keyNotice}
-          offline={offline}
-          pulse={pulse}
-          refresh={refresh}
-          onSeen={onSeen}
-        />
-      )}
+      <DialogPresence open={journal || !!show}>
+        {journal && live && (
+          <Journal
+            api={api}
+            vault={live}
+            me={me}
+            s={s}
+            today={today}
+            accept={accept}
+            close={close}
+            notice={keyNotice}
+          />
+        )}
+        {(show || journal) && (!info || ((show === 'chat' || journal) && vault === undefined)) && (
+          <Dialog
+            className="pairSheet"
+            close={close}
+            title={journal ? 'Nhật ký hằng ngày' : show === 'pet' ? 'Chuỗi chung' : 'Tin nhắn'}
+          >
+            {offline ? (
+              <>
+                <p>Tạm thời chưa kết nối được. Lịch của hai bạn vẫn được giữ nguyên.</p>
+                <button className="primary" onClick={wake}>
+                  <RefreshCw size={17} />
+                  Thử lại
+                </button>
+              </>
+            ) : (
+              <p className="row">
+                <LoaderCircle size={18} className="spin" />
+                Đang kết nối…
+              </p>
+            )}
+          </Dialog>
+        )}
+        {show === 'pet' && info && (
+          <Streak s={s} info={info} close={close} checkIn={onCheck} offline={offline} />
+        )}
+        {(show === 'chat' || (journal && !live)) && info && vault !== undefined && (
+          <Chat
+            journal={journal}
+            peerFocused={peerFocused}
+            api={api}
+            s={s}
+            info={info}
+            close={close}
+            vault={live ?? null}
+            unlock={unlock}
+            lock={lock}
+            notice={keyNotice}
+            offline={offline}
+            pulse={pulse}
+            refresh={refresh}
+            onSeen={onSeen}
+          />
+        )}
+      </DialogPresence>
     </>
   )
 }

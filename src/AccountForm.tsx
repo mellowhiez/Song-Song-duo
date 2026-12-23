@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { InstallSheet, useInstalled } from './Install.tsx'
 import { Download, ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole } from 'lucide-react'
 import { Brand, Seg } from './ui.tsx'
@@ -272,7 +272,7 @@ export function AccountForm({ provider }: { provider: Provider }) {
           </>
         )}
       </motion.section>
-      {install && <InstallSheet close={() => showInstall(false)} />}
+      <AnimatePresence>{install && <InstallSheet close={() => showInstall(false)} />}</AnimatePresence>
     </main>
   )
 }

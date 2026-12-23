@@ -42,7 +42,7 @@ export function NotificationSettings({
   const [attempt, retry] = useState(0)
   const [time, display] = useState(fmt(defaultAlerts.minute))
   const mounted = useRef(false)
-  const on = choice.chat || choice.reminder
+  const on = choice.chat || choice.reminder || choice.events
   const ready = status === 'ready' && device
   const active = !!device?.active
   const denied = device?.permission === 'denied'
@@ -50,6 +50,7 @@ export function NotificationSettings({
     !!device &&
     (choice.chat !== device.choice.chat ||
       choice.reminder !== device.choice.reminder ||
+      choice.events !== device.choice.events ||
       choice.minute !== device.choice.minute)
   const waiting = action !== null
   useEffect(() => {
@@ -132,7 +133,7 @@ export function NotificationSettings({
       if (mounted.current) setAction(null)
     }
   }
-  function toggle(name: 'chat' | 'reminder', title: string, hint: string) {
+  function toggle(name: 'chat' | 'reminder' | 'events', title: string, hint: string) {
     return (
       <button
         className="pushChoice"
@@ -143,7 +144,13 @@ export function NotificationSettings({
         onClick={() => edit({ [name]: !choice[name] })}
       >
         <span className={'pushIcon ' + name}>
-          {name === 'chat' ? <MessageCircle size={20} /> : <PawPrint size={20} />}
+          {name === 'chat' ? (
+            <MessageCircle size={20} />
+          ) : name === 'events' ? (
+            <BellRing size={20} />
+          ) : (
+            <PawPrint size={20} />
+          )}
         </span>
         <span>
           <b>{title}</b>
@@ -280,6 +287,7 @@ export function NotificationSettings({
         <>
           <div className="pushOptions">
             {toggle('chat', 'Tin nhắn mới', 'Chỉ báo có tin mới, ẩn nội dung chat.')}
+            {toggle('events', 'Nhắc hoạt động', 'Chỉ nhắc những buổi đã bật nhắc trước. Ẩn tên và ghi chú.')}
             {toggle('reminder', 'Nhắc điểm danh', 'Chỉ nhắc khi bạn chưa điểm danh hôm nay.')}
             <AnimatePresence initial={false}>
               {choice.reminder && (

@@ -52,6 +52,8 @@ import { Dialog, icons, faces, Dot, Seg, Avatar } from './ui.tsx'
 import { InstallSheet, useInstalled } from './Install.tsx'
 import { productive } from './focus.ts'
 import { ActivityField } from './ActivityField.tsx'
+import { ActivityReminder } from './ActivityReminder.tsx'
+import type { AlertAPI } from './notifications.ts'
 export type FormModel = { hit?: Hit; draft: Entry; lane: Lane; rev: number }
 type Save = (l: Lane, book: Book, msg: string) => Promise<boolean>
 export type Pref = { title: string; start: number; end: number; kind: number }
@@ -69,6 +71,7 @@ function ScopeRow({ value, change }: { value: Scope; change: (k: Scope) => void 
   )
 }
 export function Editor({
+  alerts,
   s,
   form,
   me,
@@ -80,6 +83,7 @@ export function Editor({
   duplicate,
 }: {
   s: State
+  alerts?: AlertAPI
   form: FormModel
   me: Viewer
   save: Save
@@ -398,6 +402,15 @@ export function Editor({
         )}
         {v.end === 1440 && <p className="hint">Kết thúc lúc nửa đêm.</p>}
       </div>
+      {alerts && (
+        <ActivityReminder
+          api={alerts}
+          shared={lane === 'both'}
+          value={v.remindBefore}
+          onChange={(remindBefore) => patch({ remindBefore })}
+          disabled={busy}
+        />
+      )}
       {mayRepeat && (
         <div className="group">
           <button

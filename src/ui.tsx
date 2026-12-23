@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactNode, type CSSProperties } from 'react'
-import { motion } from 'motion/react'
+import { useLayoutEffect, useRef, type ReactNode, type CSSProperties } from 'react'
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react'
 import {
   X,
   Coffee,
@@ -78,6 +78,12 @@ export function Seg({
     </div>
   )
 }
+// Keep the last approved screen in the native modal layer until its exit ends.
+// Switching screens inside an open dialog still replaces the contents immediately.
+export function DialogPresence({ open, children }: { open: boolean; children: ReactNode }) {
+  return <AnimatePresence>{open && <>{children}</>}</AnimatePresence>
+}
+
 export function Dialog({
   title,
   close,
@@ -94,35 +100,52 @@ export function Dialog({
   locked?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  const present = useIsPresent()
+  const reduced = useReducedMotion()
+  const bottom = matchMedia('(max-width: 540px)').matches
+  const resting = { opacity: 1, y: bottom ? '0%' : 0, scale: 1 }
+  const dismiss = () => {
+    if (present && !locked) close()
+  }
+  useLayoutEffect(() => {
     const el = ref.current!
     el.showModal()
     return () => el.close()
   }, [])
   return (
-    <dialog
+    <motion.dialog
       ref={ref}
+      initial={reduced ? false : bottom ? { y: '78%', opacity: 0.5 } : { y: 15, scale: 0.96, opacity: 0 }}
+      animate={resting}
+      transition={{ duration: bottom ? 0.3 : 0.25, ease: [0.2, 0.86, 0.3, 1] }}
+      exit={{
+        opacity: 0,
+        y: reduced ? resting.y : bottom ? '100%' : 16,
+        scale: reduced || bottom ? 1 : 0.96,
+        transition: { duration: reduced ? 0 : bottom ? 0.25 : 0.19, ease: [0.38, 0, 0.82, 0.58] },
+      }}
+      data-closing={!present}
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault()
-        if (!locked) close()
+        dismiss()
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget && !locked) close()
+        if (e.target === e.currentTarget) dismiss()
       }}
       className={className}
     >
-      <div className="sheet">
+      <div className="sheet" inert={!present}>
         <div className="sheetHead">
           <h2>{title}</h2>
-          <button type="button" aria-label="Đóng" className="round" onClick={close} disabled={locked}>
+          <button type="button" aria-label="Đóng" className="round" onClick={dismiss} disabled={locked}>
             <X size={20} />
           </button>
         </div>
         <div className="sheetMain">{children}</div>
         {foot && <div className="sheetFoot">{foot}</div>}
       </div>
-    </dialog>
+    </motion.dialog>
   )
 }
 export type Css = CSSProperties & Record<'--hour' | '--num', string | number>

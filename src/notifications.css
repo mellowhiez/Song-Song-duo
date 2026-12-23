@@ -312,3 +312,58 @@
     font-size: 0.75rem;
   }
 }
+.activityReminder .line[aria-checked='true'] svg {
+  color: var(--accent);
+}
+.remindBody {
+  padding: 12px 15px 14px;
+  display: grid;
+  gap: 10px;
+  font-size: 0.85rem;
+}
+.remindTimes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+.remindTimes button {
+  padding: 0;
+  min-height: 39px;
+  background: var(--light);
+  border-radius: 11px;
+  color: var(--text);
+  font-size: 0.79rem;
+}
+.remindTimes button[aria-pressed='true'] {
+  background: #5264ce;
+  color: white;
+  box-shadow: 0 3px 9px #445cc62b;
+}
+.remindDevice {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--muted);
+  line-height: 1.45;
+  font-size: 0.78rem;
+  flex-wrap: wrap;
+}
+.remindDevice span {
+  flex: 1 1 150px;
+}
+.remindDevice .link {
+  font-size: 0.8rem;
+  min-height: 34px;
+  margin-left: auto;
+}
+@media (max-width: 375px) {
+  .remindBody {
+    padding-inline: 10px;
+  }
+  .remindTimes {
+    gap: 3px;
+  }
+  .remindTimes button {
+    font-size: 0.72rem;
+  }
+}

@@ -47,7 +47,7 @@ import {
   vnNow,
   hits,
 } from './engine.ts'
-import { Brand, Dialog, Dot, Seg } from './ui.tsx'
+import { Brand, Dialog, DialogPresence, Dot, Seg } from './ui.tsx'
 import { Editor, Settings, Finder, type FormModel, type Pref } from './Dialogs.tsx'
 import { Calendar } from './Calendar.tsx'
 import { Overview } from './Overview.tsx'
@@ -201,8 +201,11 @@ function App() {
       if (kind) route(kind)
     }
     const notification = (e: MessageEvent) => {
-      if (e.data?.type !== 'song-song:notification' || !['chat', 'pet', 'test'].includes(e.data.kind)) return
-      route(e.data.kind)
+      if (e.data?.type !== 'song-song:notification') return
+      if (e.data.kind === 'event' && typeof e.data.hash === 'string') {
+        const event = notificationKind(e.data.hash)
+        if (event && typeof event === 'object') route(event)
+      } else if (['chat', 'pet', 'test'].includes(e.data.kind)) route(e.data.kind)
     }
     window.addEventListener('hashchange', visit)
     navigator.serviceWorker?.addEventListener('message', notification)
@@ -216,6 +219,14 @@ function App() {
     route(null)
   }
   useEffect(() => {
+    if (target && typeof target === 'object' && data && !modal && !opening) {
+      preferred.current = undefined
+      showPeriod('day')
+      go(target.day)
+      showTime(target)
+      routed()
+      return
+    }
     if (
       target === 'test' &&
       data &&
@@ -225,7 +236,7 @@ function App() {
       open('notifications')
       routed()
     }
-  }, [data, modal, target, provider])
+  }, [data, modal, target, provider, opening])
   useEffect(() => {
     if (!data || !provider?.passwords || opening) return
     const visit = () => {
@@ -633,7 +644,7 @@ function App() {
                 closeJournal={close}
                 today={daily.data?.today ?? clock.day}
                 day={clock.day}
-                target={modal || target === 'test' ? null : target}
+                target={!modal && (target === 'chat' || target === 'pet') ? target : null}
                 routed={routed}
               />
             )}
@@ -771,154 +782,157 @@ function App() {
           </div>
         )}
       </main>
-      {modal === 'cash' && paired && <Cash api={pair} key={pair.scope} me={me} close={close} />}
-      {modal === 'add' && form && (
-        <Editor
-          key={rerender}
-          s={s}
-          form={form}
-          me={me}
-          busy={saving}
-          save={save}
-          close={close}
-          templates={templates}
-          setTemplates={(items) => {
-            templatesSet(items)
-            try {
-              localStorage.setItem(storage, JSON.stringify(items))
-            } catch {
-              alertUser('Đã lưu lịch, chưa lưu được mẫu.')
+      <DialogPresence open={modal !== null}>
+        {modal === 'cash' && paired && <Cash api={pair} key={pair.scope} me={me} close={close} />}
+        {modal === 'add' && form && (
+          <Editor
+            key={rerender}
+            s={s}
+            form={form}
+            alerts={pair?.alerts}
+            me={me}
+            busy={saving}
+            save={save}
+            close={close}
+            templates={templates}
+            setTemplates={(items) => {
+              templatesSet(items)
+              try {
+                localStorage.setItem(storage, JSON.stringify(items))
+              } catch {
+                alertUser('Đã lưu lịch, chưa lưu được mẫu.')
+              }
+            }}
+            duplicate={(e) =>
+              add({ day: e.date, start: e.start, end: e.end }, can(form.lane) ? form.lane : undefined, e)
             }
-          }}
-          duplicate={(e) =>
-            add({ day: e.date, start: e.start, end: e.end }, can(form.lane) ? form.lane : undefined, e)
-          }
-        />
-      )}
-      {modal === 'notifications' && pair && (
-        <NotificationSettings api={pair.alerts} close={close} back={() => open('settings')} />
-      )}
-      {(modal === 'password' || modal === 'backup') && provider.passwords && (
-        <PasswordSheet
-          api={provider.passwords}
-          backup={modal === 'backup'}
-          close={close}
-          back={() => open('settings')}
-        />
-      )}
-      {modal === 'settings' && (
-        <Settings
-          account={provider.passwords ? (page) => open(page) : undefined}
-          alerts={pair ? () => open('notifications') : undefined}
-          s={s}
-          me={me}
-          save={save}
-          days={days}
-          close={close}
-          busy={saving}
-          logout={() => {
-            localStorage.removeItem(storage)
-            void provider.logout()
-          }}
-        />
-      )}
-      {modal === 'free' && (
-        <Finder
-          initial={period}
-          s={s}
-          days={days}
-          date={date}
-          close={close}
-          choose={(t) => {
-            focusDay(t.day)
-            add(t, 'both')
-          }}
-        />
-      )}
-      {modal === 'demo' && (
-        <Dialog
-          title="Bản dùng thử"
-          close={close}
-          foot={
-            <button className="primary grow" onClick={close}>
-              Tiếp tục
-            </button>
-          }
-        >
-          <p>
-            Bạn đang xem dữ liệu mẫu. Hãy thử chỉnh cả hai lịch, tạo một cuộc hẹn chung hoặc tìm giờ rảnh.
-          </p>
-          <p>
-            Lịch thử chỉ lưu trong trình duyệt này và chưa đồng bộ với người khác. Bạn có thể xóa hoặc khôi
-            phục dữ liệu mẫu trong Cài đặt.
-          </p>
-        </Dialog>
-      )}
-      {modal === 'status' && (
-        <Dialog
-          title={'Hôm nay · ' + fmt(clock.minutes)}
-          close={close}
-          foot={
-            <button
-              className="primary grow"
-              onClick={() => {
-                focusDay(clock.day)
-                open('free')
-              }}
-            >
-              <CalendarHeart size={18} />
-              Tìm giờ rảnh
-            </button>
-          }
-        >
-          <div className="currentList">
-            {focusing && (
-              <div className="focusNotice" role="status">
-                <Headphones size={17} />
-                {focusing} đang Deep Focus
-              </div>
-            )}
-            {!focusing && !inProgress.length && <p className="currentFree">Hai bạn đang cùng rảnh.</p>}
-            {agenda.length === 0 && <p className="muted small">Hôm nay không còn lịch nào.</p>}
-            {agenda.map((h, i) => (
-              <div key={h.lane + ':' + h.e.id + ':' + h.day}>
-                {i === 0 && inProgress.length > 0 && <h3>Đang diễn ra</h3>}
-                {i === inProgress.length && <h3>Tiếp theo</h3>}
-                <button className={'todayEntry tone-' + s[h.lane].color} onClick={() => inspect(h)}>
-                  <span>
-                    <b>{h.e.title}</b>
-                    <small>{h.morning ? 'Đến ' + fmt(h.end) : rangeText(h.e)}</small>
-                  </span>
-                  <em>{h.lane === 'both' ? 'Cả hai' : s[h.lane].name}</em>
-                  <ChevronRight size={15} />
-                </button>
-              </div>
-            ))}
-          </div>
-          <p className="muted small">Trạng thái dựa trên lịch đã nhập, theo giờ Việt Nam.</p>
-        </Dialog>
-      )}
-      {modal === 'dates' && (
-        <Dialog title="Chọn ngày" close={close}>
-          <div className="group">
-            <label className="line">
-              Đến ngày
-              <input
-                type="date"
-                value={date}
-                min="1900-01-01"
-                max="2099-12-31"
-                onChange={(e) => {
-                  if (e.target.value && e.target.validity.valid) focusDay(e.target.value)
+          />
+        )}
+        {modal === 'notifications' && pair && (
+          <NotificationSettings api={pair.alerts} close={close} back={() => open('settings')} />
+        )}
+        {(modal === 'password' || modal === 'backup') && provider.passwords && (
+          <PasswordSheet
+            api={provider.passwords}
+            backup={modal === 'backup'}
+            close={close}
+            back={() => open('settings')}
+          />
+        )}
+        {modal === 'settings' && (
+          <Settings
+            account={provider.passwords ? (page) => open(page) : undefined}
+            alerts={pair ? () => open('notifications') : undefined}
+            s={s}
+            me={me}
+            save={save}
+            days={days}
+            close={close}
+            busy={saving}
+            logout={() => {
+              localStorage.removeItem(storage)
+              void provider.logout()
+            }}
+          />
+        )}
+        {modal === 'free' && (
+          <Finder
+            initial={period}
+            s={s}
+            days={days}
+            date={date}
+            close={close}
+            choose={(t) => {
+              focusDay(t.day)
+              add(t, 'both')
+            }}
+          />
+        )}
+        {modal === 'demo' && (
+          <Dialog
+            title="Bản dùng thử"
+            close={close}
+            foot={
+              <button className="primary grow" onClick={close}>
+                Tiếp tục
+              </button>
+            }
+          >
+            <p>
+              Bạn đang xem dữ liệu mẫu. Hãy thử chỉnh cả hai lịch, tạo một cuộc hẹn chung hoặc tìm giờ rảnh.
+            </p>
+            <p>
+              Lịch thử chỉ lưu trong trình duyệt này và chưa đồng bộ với người khác. Bạn có thể xóa hoặc khôi
+              phục dữ liệu mẫu trong Cài đặt.
+            </p>
+          </Dialog>
+        )}
+        {modal === 'status' && (
+          <Dialog
+            title={'Hôm nay · ' + fmt(clock.minutes)}
+            close={close}
+            foot={
+              <button
+                className="primary grow"
+                onClick={() => {
+                  focusDay(clock.day)
+                  open('free')
                 }}
-              />
-            </label>
-          </div>
-          <button className="primary" onClick={close}>
-            Xem lịch
-          </button>
-        </Dialog>
-      )}
+              >
+                <CalendarHeart size={18} />
+                Tìm giờ rảnh
+              </button>
+            }
+          >
+            <div className="currentList">
+              {focusing && (
+                <div className="focusNotice" role="status">
+                  <Headphones size={17} />
+                  {focusing} đang Deep Focus
+                </div>
+              )}
+              {!focusing && !inProgress.length && <p className="currentFree">Hai bạn đang cùng rảnh.</p>}
+              {agenda.length === 0 && <p className="muted small">Hôm nay không còn lịch nào.</p>}
+              {agenda.map((h, i) => (
+                <div key={h.lane + ':' + h.e.id + ':' + h.day}>
+                  {i === 0 && inProgress.length > 0 && <h3>Đang diễn ra</h3>}
+                  {i === inProgress.length && <h3>Tiếp theo</h3>}
+                  <button className={'todayEntry tone-' + s[h.lane].color} onClick={() => inspect(h)}>
+                    <span>
+                      <b>{h.e.title}</b>
+                      <small>{h.morning ? 'Đến ' + fmt(h.end) : rangeText(h.e)}</small>
+                    </span>
+                    <em>{h.lane === 'both' ? 'Cả hai' : s[h.lane].name}</em>
+                    <ChevronRight size={15} />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <p className="muted small">Trạng thái dựa trên lịch đã nhập, theo giờ Việt Nam.</p>
+          </Dialog>
+        )}
+        {modal === 'dates' && (
+          <Dialog title="Chọn ngày" close={close}>
+            <div className="group">
+              <label className="line">
+                Đến ngày
+                <input
+                  type="date"
+                  value={date}
+                  min="1900-01-01"
+                  max="2099-12-31"
+                  onChange={(e) => {
+                    if (e.target.value && e.target.validity.valid) focusDay(e.target.value)
+                  }}
+                />
+              </label>
+            </div>
+            <button className="primary" onClick={close}>
+              Xem lịch
+            </button>
+          </Dialog>
+        )}
+      </DialogPresence>
       <AnimatePresence>
         {note && !modal && (
           <motion.div
@@ -947,7 +961,9 @@ function App() {
           {alert}
         </div>
       )}
-      {alert && modal && <ModalError text={alert} clear={() => alertUser('')} />}
+      <AnimatePresence>
+        {alert && modal && <ModalError text={alert} clear={() => alertUser('')} />}
+      </AnimatePresence>
     </div>
   )
 }

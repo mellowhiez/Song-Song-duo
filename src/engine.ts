@@ -14,7 +14,9 @@ export const types = [
 ]
 export type Person = 'a' | 'b'
 export type Lane = Person | 'both'
+export const reminderMinutes = [5, 10, 15, 30, 60] as const
 export type Entry = {
+  remindBefore?: (typeof reminderMinutes)[number]
   id: string
   title: string
   note: string
@@ -274,6 +276,8 @@ export function conflicts(s: State, lane: Lane, updated: Entry[], added: Entry[]
     }
 }
 export function validate(e: Entry) {
+  if (e.remindBefore !== undefined && !reminderMinutes.includes(e.remindBefore))
+    return 'Chọn thời gian nhắc hợp lệ.'
   if (!e.title.trim()) return 'Bạn đặt tên cho lịch này nhé.'
   if (
     !/^\d{4}-\d{2}-\d{2}$/.test(e.date) ||

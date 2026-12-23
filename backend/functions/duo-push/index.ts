@@ -10,7 +10,10 @@ const subject = 'https://mellowhiez.github.io/Song-Song-duo/'
 const respond = (status: number) => new Response(null, { status, headers: { 'Cache-Control': 'no-store' } })
 type Job = {
   receipt: string
-  kind: 'chat' | 'pet' | 'test' | 'setup'
+  kind: 'chat' | 'pet' | 'test' | 'setup' | 'event'
+  day?: string
+  minute?: number
+  ref?: string
   ttl: number
   subscription: { endpoint: string; keys: { p256dh: string; auth: string } }
   publicKey: string
@@ -46,14 +49,30 @@ async function send(job: Job) {
     address.port ||
     address.hash ||
     !providers.test(address.hostname) ||
-    !['chat', 'test', 'pet'].includes(job.kind)
+    !['chat', 'test', 'pet', 'event'].includes(job.kind)
   )
     return 400
-  const request = webpush.generateRequestDetails(job.subscription, JSON.stringify({ kind: job.kind }), {
+  const activity = job.kind === 'event'
+  if (
+    activity &&
+    (!job.day ||
+      !/^\d{4}-\d\d-\d\d$/.test(job.day) ||
+      typeof job.minute !== 'number' ||
+      !Number.isInteger(job.minute) ||
+      job.minute < 0 ||
+      job.minute >= 1440 ||
+      !job.ref ||
+      !/^[0-9a-f]{20}$/.test(job.ref))
+  )
+    return 400
+  const payload = activity
+    ? { kind: job.kind, day: job.day, minute: job.minute, ref: job.ref }
+    : { kind: job.kind }
+  const request = webpush.generateRequestDetails(job.subscription, JSON.stringify(payload), {
     vapidDetails: { subject, publicKey: job.publicKey, privateKey: job.privateKey },
     TTL: job.ttl,
     urgency: 'high',
-    topic: 'song-song-' + job.kind,
+    topic: activity ? 'event-' + job.ref : 'song-song-' + job.kind,
     contentEncoding: 'aes128gcm',
   })
   const headers = new Headers()

@@ -30,7 +30,7 @@ globalThis.fetch = async (url, opts) => {
   assert.equal(opts.method, 'POST')
   assert.equal(opts.headers.get('Content-Encoding'), 'aes128gcm')
   assert.ok(opts.headers.get('Authorization').startsWith('vapid '))
-  assert.equal(opts.headers.get('Topic'), 'song-song-' + job.kind)
+  assert.equal(opts.headers.get('Topic'), job.kind === 'event' ? 'event-' + job.ref : 'song-song-' + job.kind)
   assert.ok(opts.body.byteLength > 80)
   assert.ok(!new TextDecoder().decode(opts.body).includes('{"kind"'))
   deliveries++
@@ -62,8 +62,14 @@ for (const kind of ['chat', 'pet', 'test']) {
   assert.deepEqual(result, { status: 201 })
 }
 assert.equal(deliveries, 3)
-job = { ...job, subscription: { ...sub, endpoint: 'https://example.org/test' } }
+job = { ...job, kind: 'event', ref: 'f'.repeat(20), day: '2026-12-23', minute: 5 }
+assert.equal(await fire(), 204)
+assert.equal(deliveries, 4)
+job = { ...job, minute: 1440 }
 assert.equal(await fire(), 502)
-assert.equal(deliveries, 3)
+assert.equal(deliveries, 4)
+job = { ...job, minute: 5, subscription: { ...sub, endpoint: 'https://example.org/test' } }
+assert.equal(await fire(), 502)
+assert.equal(deliveries, 4)
 assert.equal(result.status, 400)
 console.log('PASS one-use worker, VAPID initialization, encrypted requests and destination restrictions')

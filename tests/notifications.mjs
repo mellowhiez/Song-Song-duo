@@ -31,6 +31,7 @@ export async function checkPush(db, a, b, c) {
  `)
   const ddl = readFileSync('backend/notifications.sql', 'utf8').replace(/^create extension.*$/gm, '')
   await db.exec(ddl)
+  await db.exec(readFileSync('backend/event-reminders.sql', 'utf8'))
   const jobs = async (kind) =>
     q('select ticket,device,state from duo_private.push_jobs where kind=$1 order by created_at', [kind])
   const setup = (await jobs('setup'))[0]
@@ -69,6 +70,96 @@ export async function checkPush(db, a, b, c) {
   assert.equal((await prefs('read', A)).active, false)
   await assert.rejects(() => prefs('save', A))
   assert.equal((await prefs('save', B)).minute, minute)
+  assert.equal((await prefs('read', B)).events, false)
+  await assert.rejects(() => q('select * from duo_private.due_activities(now())'))
+  await reset()
+  const put = async (lane, entries) =>
+    q(
+      "update public.duo_books set rev=rev+1,payload=jsonb_set(payload,'{entries}',$2::jsonb) where slot=$1",
+      [lane, JSON.stringify(entries)],
+    )
+  const sample = {
+    id: 'daily',
+    date: '2026-12-01',
+    days: [2],
+    until: '2026-12-23',
+    skip: [],
+    start: 5,
+    end: 25,
+    remindBefore: 10,
+  }
+  const dueAt = async (time) =>
+    q('select entry_id from duo_private.due_activities($1::timestamptz)', [time + '+07'])
+  await put('both', [
+    sample,
+    { ...sample, id: 'skipped', skip: ['2026-12-23'] },
+    { ...sample, id: 'off', remindBefore: undefined },
+    { ...sample, id: 'invalid', start: 'oops' },
+    { ...sample, id: 'past', until: '2026-12-16' },
+  ])
+  assert.deepEqual(await dueAt('2026-12-22 23:54:59'), [])
+  assert.deepEqual(await dueAt('2026-12-22 23:55:00'), [{ entry_id: 'daily' }])
+  assert.deepEqual(await dueAt('2026-12-23 00:05:00'), [])
+  assert.deepEqual(await dueAt('2026-12-29 23:59:00'), [])
+  await put('both', [{ ...sample, start: 1380, end: 1860 }])
+  assert.deepEqual(await dueAt('2026-12-23 22:50'), [{ entry_id: 'daily' }])
+  assert.deepEqual(await dueAt('2026-12-24 06:50'), [])
+  await put('both', [])
+  const { day, start } = (
+    await q(
+      "select to_char(t,'YYYY-MM-DD') as day,(extract(hour from t)*60+extract(minute from t))::int as start from (select (now() at time zone 'Asia/Ho_Chi_Minh') + interval '8 minutes' t) s",
+    )
+  )[0]
+  const single = { ...sample, id: 'private', date: day, days: [], until: '', start }
+  await put('a', [single])
+  await put('both', [{ ...single, id: 'shared' }])
+  await q('select duo_private.push_tick()')
+  assert.equal((await jobs('event')).length, 0)
+  await login(a)
+  assert.equal((await prefs('save', { ...A, events: true, chat: false, reminder: false })).events, true)
+  await login(b)
+  assert.equal((await prefs('save', { ...B, events: true })).events, true)
+  await reset()
+  await q('select duo_private.push_tick()')
+  await q('select duo_private.push_tick()')
+  const alerts = await q(
+    "select ticket,event_id,slot from duo_private.push_jobs j join duo_private.push_devices d on d.id=j.device where j.kind='event'",
+  )
+  assert.equal(alerts.length, 3)
+  assert.deepEqual(
+    alerts.filter((r) => r.event_id === 'private').map((r) => r.slot),
+    ['a'],
+  )
+  const ticket = (slot, id = 'shared') => alerts.find((r) => r.slot === slot && r.event_id === id).ticket
+  await put('a', [{ ...single, remindBefore: undefined }])
+  assert.equal(await worker('claim', ticket('a', 'private')), null)
+  await login(b)
+  await prefs('save', { ...B, events: false })
+  await reset()
+  assert.equal(await worker('claim', ticket('b')), null)
+  const upcoming = await worker('claim', ticket('a'))
+  assert.equal(upcoming.kind, 'event')
+  assert.equal(upcoming.day, day)
+  assert.equal(upcoming.minute, start)
+  assert.match(upcoming.ref, /^[0-9a-f]{20}$/)
+  assert.equal(await worker('claim', ticket('a')), null)
+  await worker('finish', upcoming.receipt, { status: 201 })
+  await put('both', [{ ...single, id: 'shared', remindBefore: 30 }])
+  await q('select duo_private.push_tick()')
+  assert.equal((await jobs('event')).length, 3)
+  await put('both', [{ ...single, id: 'cancel' }])
+  await q('select duo_private.push_tick()')
+  const pendingEvent = (await q("select ticket from duo_private.push_jobs where event_id='cancel'"))[0]
+  await put('both', [])
+  assert.equal(await worker('claim', pendingEvent.ticket), null)
+  await put('a', [])
+  await q("delete from duo_private.push_jobs where kind='pet'")
+  await login(a)
+  await prefs('save', { ...A, events: false })
+  await login(b)
+  console.log(
+    'PASS per-device, personal and shared activity reminders, midnight, recurrence, edits, opt-out and cancellation',
+  )
   const send = () =>
     q(
       "insert into public.duo_messages(id,nonce,sealed,sender) values(gen_random_uuid(),substr(replace(gen_random_uuid()::text,'-',''),1,16),repeat('x',40),'a')",
