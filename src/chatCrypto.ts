@@ -4,10 +4,10 @@ export type Envelope = { id: string; sender: Person; nonce: string; sealed: stri
 export type Vault = { fingerprint: string; key: CryptoKey }
 const encoder = new TextEncoder()
 function encode(data: Uint8Array) {
-  return btoa(String.fromCharCode(...data))
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replace(/=+$/, '')
+  // A ledger page can exceed the argument limit of String.fromCharCode.
+  let raw = ''
+  for (let i = 0; i < data.length; i += 16384) raw += String.fromCharCode(...data.subarray(i, i + 16384))
+  return btoa(raw).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
 }
 function decode(text: string) {
   if (!/^[A-Za-z0-9_-]+$/.test(text)) throw Error('encoding')
@@ -106,6 +106,50 @@ export async function unsealJournal(
     decode(sealed),
   )
   return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+}
+
+export type CashPacket = { nonce: string; sealed: string }
+
+function cashParams(vault: Vault, owner: Person, part: string, rev: number, iv: Uint8Array<ArrayBuffer>) {
+  if (
+    iv.length !== 12 ||
+    !['a', 'b'].includes(owner) ||
+    !/^(head|\d{4}-\d\d-\d\d)$/.test(part) ||
+    !Number.isSafeInteger(rev) ||
+    rev < 1
+  )
+    throw Error('cash context')
+  return {
+    name: 'AES-GCM',
+    iv,
+    tagLength: 128,
+    additionalData: encoder.encode(
+      ['song-song', 'cash', 'v1', vault.fingerprint, owner, part, rev].join(':'),
+    ),
+  }
+}
+export async function sealCash(
+  vault: Vault,
+  owner: Person,
+  part: string,
+  rev: number,
+  body: unknown,
+): Promise<CashPacket> {
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const bytes = encoder.encode(JSON.stringify(body))
+  if (bytes.length > (part === 'head' ? 740 : 1499980)) throw Error('cash size')
+  const cipher = await crypto.subtle.encrypt(cashParams(vault, owner, part, rev, iv), vault.key, bytes)
+  return { nonce: encode(iv), sealed: encode(new Uint8Array(cipher)) }
+}
+export async function unsealCash(vault: Vault, owner: Person, part: string, rev: number, packet: CashPacket) {
+  if (packet.nonce.length !== 16 || packet.sealed.length > (part === 'head' ? 1024 : 2000000))
+    throw Error('cash size')
+  const plain = await crypto.subtle.decrypt(
+    cashParams(vault, owner, part, rev, decode(packet.nonce)),
+    vault.key,
+    decode(packet.sealed),
+  )
+  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(plain))
 }
 
 // A remembered key is a non-extractable CryptoKey scoped to this account and

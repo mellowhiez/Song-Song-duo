@@ -73,7 +73,6 @@ import './overview.css'
 import './shared.css'
 import { other } from './together.ts'
 import { useDaily } from './useDaily.ts'
-import { Cash } from './Cash.tsx'
 import './cash.css'
 import './journal.css'
 import './status.css'
@@ -642,8 +641,9 @@ function App() {
                 me={me}
                 peerFocused={daily.active.includes(other(me))}
                 journal={modal === 'journal'}
+                cash={modal === 'cash'}
                 accept={daily.accept}
-                closeJournal={close}
+                closePanel={close}
                 today={daily.data?.today ?? clock.day}
                 day={clock.day}
                 target={!modal && (target === 'chat' || target === 'pet') ? target : null}
@@ -785,7 +785,6 @@ function App() {
         )}
       </main>
       <DialogPresence open={modal !== null}>
-        {modal === 'cash' && paired && <Cash api={pair} key={pair.scope} me={me} close={close} />}
         {modal === 'add' && form && (
           <Editor
             key={rerender}

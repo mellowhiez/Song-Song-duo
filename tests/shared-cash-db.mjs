@@ -1,4 +1,5 @@
 // Run locally with @electric-sql/pglite installed. No connection to Supabase.
+import { encryptedCash } from './encrypted-cash.mjs'
 import { PGlite } from '@electric-sql/pglite'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -162,6 +163,7 @@ try {
   console.log(
     'PASS legacy guard, authenticated pair reads, owner edits, tier bounds, conflict and reward isolation, private VND ledger, replay, dates and balance',
   )
+  await encryptedCash({ db, exec, one, login, a, b, cash })
 } finally {
   await db.close()
 }

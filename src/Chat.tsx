@@ -28,6 +28,7 @@ function FocusNotice({ name }: { name: string }) {
   )
 }
 type Props = {
+  cash: boolean
   journal: boolean
   peerFocused: boolean
   api: TogetherAPI
@@ -48,7 +49,19 @@ export function Chat(props: Props) {
   if (props.vault) return <Conversation {...props} vault={props.vault} />
   return <Pairing {...props} />
 }
-function Pairing({ journal, peerFocused, info, api, s, close, refresh, unlock, offline, notice }: Props) {
+function Pairing({
+  cash,
+  journal,
+  peerFocused,
+  info,
+  api,
+  s,
+  close,
+  refresh,
+  unlock,
+  offline,
+  notice,
+}: Props) {
   const [code, setCode] = useState(''),
     [input, setInput] = useState('')
   const [remember, rememberOnDevice] = useState(true)
@@ -102,7 +115,7 @@ function Pairing({ journal, peerFocused, info, api, s, close, refresh, unlock, o
   return (
     <Dialog
       className="pairSheet pairGate"
-      title={journal ? 'Nhật ký hằng ngày' : 'Tin nhắn'}
+      title={cash ? 'Chi tiêu' : journal ? 'Nhật ký hằng ngày' : 'Tin nhắn'}
       close={close}
       locked={pending}
     >
@@ -124,6 +137,12 @@ function Pairing({ journal, peerFocused, info, api, s, close, refresh, unlock, o
                 : 'Góc riêng của hai đứa'
               : 'Mở khóa trên máy này'}
         </h3>
+        {cash && (
+          <p>
+            Dùng mã ghép đôi của chat để mở sổ chi tiêu. Sổ mặc định chỉ mình bạn xem được. Bạn có thể cho{' '}
+            {peer} xem khi muốn.
+          </p>
+        )}
         {journal && (
           <p>
             Hai bạn đọc được nhật ký của nhau bằng cùng mã ghép đôi với chat. Chỉ người viết có thể sửa hoặc
@@ -136,8 +155,8 @@ function Pairing({ journal, peerFocused, info, api, s, close, refresh, unlock, o
           <>
             {start && !code ? (
               <p>
-                Tin nhắn và nhật ký được mã hóa đầu cuối ngay trên thiết bị. Chỉ một người cần tạo mã chung,
-                sau đó gửi riêng mã cho người kia.
+                Tin nhắn, nhật ký và sổ chi tiêu được mã hóa đầu cuối ngay trên thiết bị. Chỉ một người cần
+                tạo mã chung, sau đó gửi riêng mã cho người kia.
               </p>
             ) : start ? (
               <>
@@ -153,8 +172,8 @@ function Pairing({ journal, peerFocused, info, api, s, close, refresh, unlock, o
                   </button>
                 </div>
                 <p className="keyCaution">
-                  Nếu mất mã và không còn thiết bị mở khóa, hai bạn sẽ không đọc lại được tin nhắn và nhật ký
-                  cũ.
+                  Nếu mất mã và không còn thiết bị mở khóa, hai bạn sẽ không đọc lại được tin nhắn, nhật ký và
+                  sổ chi tiêu đã mã hóa.
                 </p>
                 <label>
                   <input type="checkbox" checked={saved} onChange={(e) => confirmBackup(e.target.checked)} />
@@ -167,7 +186,7 @@ function Pairing({ journal, peerFocused, info, api, s, close, refresh, unlock, o
                   {info.creator === info.me
                     ? 'Dán mã chung bạn đã lưu khi tạo cuộc trò chuyện.'
                     : 'Nhận mã ghép đôi từ ' + peer + ' rồi dán mã vào đây.'}{' '}
-                  Dùng cùng một mã cho chat và nhật ký.
+                  Dùng cùng một mã cho chat, nhật ký và sổ chi tiêu.
                 </p>
                 <input
                   className="pairSecret"
@@ -208,9 +227,11 @@ function Pairing({ journal, peerFocused, info, api, s, close, refresh, unlock, o
               {start && !code
                 ? 'Tạo mã ghép đôi'
                 : start
-                  ? journal
-                    ? 'Mở nhật ký'
-                    : 'Bắt đầu trò chuyện'
+                  ? cash
+                    ? 'Mở sổ chi tiêu'
+                    : journal
+                      ? 'Mở nhật ký'
+                      : 'Bắt đầu trò chuyện'
                   : 'Mở khóa'}
             </button>
             <small>
@@ -456,7 +477,7 @@ function Conversation({
           <div>
             <p>
               Mã ghép đôi chỉ ở trên thiết bị của hai bạn. Máy chủ vẫn biết người gửi và thời gian. Khóa lại
-              sẽ xóa khóa dùng cho chat và nhật ký trên máy này. Bạn cần mã ghép đôi để mở lại.
+              sẽ xóa khóa dùng cho chat, nhật ký và sổ chi tiêu trên máy này. Bạn cần mã ghép đôi để mở lại.
             </p>
             <button type="button" disabled={sending} onClick={() => void lock()}>
               Khóa lại và quên khóa

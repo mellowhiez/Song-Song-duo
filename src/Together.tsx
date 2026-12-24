@@ -8,6 +8,7 @@ import { deviceVault, type Vault } from './chatCrypto.ts'
 import { CatBadge } from './Mochi.tsx'
 import { Streak } from './Streak.tsx'
 import { Chat } from './Chat.tsx'
+import { Cash } from './Cash.tsx'
 import { Journal } from './Journal.tsx'
 import type { DailyState } from './daily.ts'
 
@@ -20,7 +21,8 @@ export function Together({
   peerFocused,
   journal,
   accept,
-  closeJournal,
+  cash,
+  closePanel,
   today,
   routed,
 }: {
@@ -32,7 +34,8 @@ export function Together({
   journal: boolean
   accept: (data: DailyState) => void
   today: string
-  closeJournal: () => void
+  cash: boolean
+  closePanel: () => void
   target: 'chat' | 'pet' | null
   routed: () => void
 }) {
@@ -153,7 +156,8 @@ export function Together({
   const mine = info?.[me].includes(info.today),
     unread = (info?.last_peer ?? 0) > seen
   const live = info && info.room === vault?.fingerprint ? vault : null
-  const close = journal ? closeJournal : () => open(null)
+  const panel = journal || cash
+  const close = panel ? closePanel : () => open(null)
   return (
     <>
       <button
@@ -178,7 +182,17 @@ export function Together({
         <MessageCircle size={20} />
         {unread && <motion.i className="newDot" initial={{ scale: 0 }} animate={{ scale: 1 }} />}
       </button>
-      <DialogPresence open={journal || !!show}>
+      <DialogPresence open={panel || !!show}>
+        {cash && live && (
+          <Cash
+            api={api}
+            vault={live}
+            me={me}
+            peerName={s[me === 'a' ? 'b' : 'a'].name}
+            close={close}
+            notice={keyNotice}
+          />
+        )}
         {journal && live && (
           <Journal
             api={api}
@@ -191,11 +205,13 @@ export function Together({
             notice={keyNotice}
           />
         )}
-        {(show || journal) && (!info || ((show === 'chat' || journal) && vault === undefined)) && (
+        {(show || panel) && (!info || ((show === 'chat' || panel) && vault === undefined)) && (
           <Dialog
             className="pairSheet"
             close={close}
-            title={journal ? 'Nhật ký hằng ngày' : show === 'pet' ? 'Chuỗi chung' : 'Tin nhắn'}
+            title={
+              cash ? 'Chi tiêu' : journal ? 'Nhật ký hằng ngày' : show === 'pet' ? 'Chuỗi chung' : 'Tin nhắn'
+            }
           >
             {offline ? (
               <>
@@ -216,9 +232,10 @@ export function Together({
         {show === 'pet' && info && (
           <Streak s={s} info={info} close={close} checkIn={onCheck} offline={offline} />
         )}
-        {(show === 'chat' || (journal && !live)) && info && vault !== undefined && (
+        {(show === 'chat' || (panel && !live)) && info && vault !== undefined && (
           <Chat
             journal={journal}
+            cash={cash}
             peerFocused={peerFocused}
             api={api}
             s={s}

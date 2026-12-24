@@ -184,7 +184,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
-.cashFlows button {
+.cashFlows > :is(button, div) {
   align-items: stretch;
   display: flex;
   flex-direction: column;
@@ -199,7 +199,7 @@
   white-space: normal;
   min-width: 0;
 }
-.cashFlows button.cashOut {
+.cashFlows > :is(button, div).cashOut {
   color: var(--clay);
   background: var(--apricot);
 }
@@ -409,7 +409,7 @@
   .cashSheet .sheetMain {
     padding-inline: 16px;
   }
-  .cashFlows button {
+  .cashFlows > :is(button, div) {
     padding: 12px;
   }
   .cashItem {
@@ -449,4 +449,175 @@
   accent-color: var(--pine);
   width: 18px;
   height: 18px;
+}
+
+.cashBook {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  flex: none;
+}
+.cashOwners {
+  flex: none;
+}
+.cashOwners .seg {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 15px;
+}
+.cashOwners .seg button {
+  min-width: 0;
+  min-height: 36px;
+  border-radius: 11px;
+  font-size: 0.88rem;
+}
+.cashOwners .seg button span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cashOwners .seg button[aria-pressed='true'] {
+  color: var(--pine);
+}
+.cashShare {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 62px;
+  padding: 10px 14px;
+  border-radius: 17px;
+  text-align: left;
+  color: var(--pine);
+  border: 1px solid var(--hair);
+  background: var(--surface);
+  white-space: normal;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+.cashShare:active {
+  transform: scale(0.985);
+}
+.cashShare > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.cashShare b {
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: var(--text);
+}
+.cashShare small {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+.cashShare[aria-checked='true'] {
+  background: var(--mint);
+  border-color: transparent;
+}
+.cashShare .switch.on {
+  background: #168266;
+}
+.cashGate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 13px;
+  text-align: center;
+  padding: 12px 4px 20px;
+  overflow-wrap: anywhere;
+}
+.cashGate > span {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 21px;
+  background: var(--mint);
+  color: var(--pine);
+}
+.cashGate p {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  max-width: 39ch;
+}
+.cashGate .primary {
+  background: #166859;
+  color: white;
+  box-shadow: none;
+}
+.cashSheet .cashGate h3 {
+  font-size: 1.08rem;
+}
+.cashRead {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
+  font-weight: 590;
+  margin-top: 8px;
+  color: white;
+}
+.cashFlows > div {
+  cursor: default;
+}
+.cashSheet .sheetMain {
+  overflow-x: hidden;
+}
+.cashGate > * {
+  max-width: 100%;
+}
+.cashBook .cashItem span > * {
+  overflow-wrap: anywhere;
+}
+.cashBook .cashItem > span > strong {
+  white-space: normal;
+}
+
+/* Keep the same tab position while switching between owners and days. */
+.cashBrowse .sheet {
+  height: min(750px, 92dvh);
+}
+.cashBrowse .sheetMain {
+  flex: 1;
+}
+.cashBrowse .cashGate,
+.cashBrowse .logLoading {
+  margin-block: auto;
+}
+.cashOwners {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface);
+  padding-bottom: 5px;
+  margin-bottom: -5px;
+}
+.cashBrowse .cashOwners .seg button span {
+  min-width: 0;
+}
+.cashOwners .seg button {
+  padding-inline: 9px;
+}
+.cashShare .switch {
+  flex: none;
+}
+.cashGate label {
+  white-space: normal;
+}
+.cashBook .cashPrivate {
+  margin-top: auto;
+}
+.cashBook .cashItem b {
+  overflow-wrap: anywhere;
+  max-width: 43%;
 }

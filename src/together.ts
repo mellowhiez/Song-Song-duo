@@ -4,7 +4,7 @@ import { notifications } from './notifications.ts'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Person } from './engine.ts'
 import { sealJournal, unsealJournal, type Vault, type Envelope } from './chatCrypto.ts'
-import type { CashDay, CashChange } from './cash.ts'
+import { cashVault } from './cashVault.ts'
 export type Overview = {
   today: string
   me: Person
@@ -94,24 +94,7 @@ export function together(db: SupabaseClient, scope: string) {
         late: !!data.late,
       }
     },
-    async cash(
-      slot: Person,
-      day: string | null = null,
-      change: CashChange | null = null,
-      rev: number | null = null,
-    ): Promise<CashDay> {
-      const { data, error } = await db
-        .rpc('duo_cash_day', { p_slot: slot, p_day: day, p_change: change, p_rev: rev })
-        .abortSignal(AbortSignal.timeout(12000))
-      if (
-        error ||
-        !Array.isArray(data?.rows) ||
-        !Number.isSafeInteger(data.rev) ||
-        data.day !== (day ?? data.today)
-      )
-        throw Error('cash')
-      return data
-    },
+    ...cashVault(db),
     watchFocus(wake: () => void) {
       const channel = db
         .channel('paired-focus')

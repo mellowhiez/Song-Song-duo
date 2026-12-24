@@ -85,12 +85,23 @@ Máy chủ biết tác giả, ngày, số lần sửa, độ dài bản mã và 
 
 ## Chi tiêu hằng ngày
 
-1. Chọn **Chi tiêu** rồi **Nhập số dư**. Dùng số tiền hiện có bằng đồng Việt Nam, có thể bắt đầu từ 0 ₫.
+1. Mở **Chi tiêu** bằng mã ghép đôi của chat nếu được hỏi. Chọn **Sổ của tôi → Nhập số dư**. Dùng số tiền hiện có bằng đồng Việt Nam, có thể bắt đầu từ 0 ₫.
 2. Chọn **+ Khoản chi** hoặc **+ Khoản thu**. Nhập tiền, danh mục chi và ghi chú tùy ý. Khoản chi trừ tiền, khoản thu cộng tiền. Nếu số dư bạn vừa nhập đã bao gồm giao dịch này, chọn **Đã tính trong số dư hiện tại** để chỉ ghi vào lịch sử và tổng ngày.
 3. Bấm ngày để chọn ngày cũ hoặc dùng mũi tên để đổi ngày. Số dư trên cùng luôn là số hiện tại. Các tổng thu và chi phía dưới thuộc ngày đang xem. Bấm một giao dịch để sửa hoặc xóa.
 4. **Cập nhật số dư** ghi nhận mốc mới. Các giao dịch trước mốc này chỉ thay đổi lịch sử và tổng ngày khi sửa hoặc xóa. Ghi nhận số dư không tính vào tổng thu hay tổng chi.
 
-Mỗi tài khoản có sổ riêng. Sổ dùng quyền truy cập theo tài khoản trên máy chủ, không mã hóa đầu cuối bằng khóa chung với người kia. Dữ liệu chi tiêu không xuất hiện trong lịch chung, tin nhắn hay ví coin. Không nhập số thẻ, mật khẩu hoặc mã xác thực vào ghi chú.
+### Chia sẻ sổ chi tiêu
+
+Mỗi sổ mặc định tắt chia sẻ. Sau khi có số dư, vào **Sổ của tôi**, bật **Cho Em xem sổ** hoặc **Cho Anh xem sổ** rồi chọn **Cho phép xem**. Người kia chọn tab mang tên bạn để xem số dư hiện tại, mọi giao dịch cũ và mới, tổng theo ngày và ghi chú. Chỉ chủ sổ được thay đổi số dư, thêm, sửa, xóa hoặc cấp quyền. Chia sẻ một chiều không tự bật chiều ngược lại.
+
+Muốn thu hồi quyền, tắt cùng công tắc rồi chọn **Dừng chia sẻ**. Máy chủ chặn các lượt đọc mới sau khi lưu. Nếu sổ đang mở, ứng dụng kiểm tra lại sau khoảng 6 giây khi có mạng và khi trở về ứng dụng. Những gì người kia đã xem, chụp hoặc lưu trước đó không thể thu hồi.
+
+### Mã hóa và sổ cũ
+
+- Trình duyệt tính số dư, mã hóa số dư và từng ngày giao dịch riêng bằng Web Crypto với khóa AES-GCM 256 bit của chat. Mỗi gói có IV ngẫu nhiên 96 bit và thẻ xác thực 128 bit. Dữ liệu xác thực bổ sung gồm định danh sổ chi tiêu, phiên bản, dấu nhận dạng phòng, chủ sổ, phần số dư hoặc ngày và số lần cập nhật.
+- Máy chủ kiểm tra danh tính, chủ sổ, quyền xem và phiên bản khi lưu. Máy chủ thấy chủ sổ, ngày, trạng thái chia sẻ, kích thước gói và phiên bản. Số tiền, ghi chú, giờ giao dịch, danh mục và loại giao dịch nằm trong bản mã. Hai người dùng cùng khóa ghép đôi. Quyền riêng tư khi tắt chia sẻ dựa vào việc máy chủ không cấp bản mã cho người kia. Người đã có cả khóa và bản mã có thể đọc bản đã lưu.
+- Với sổ cũ, chủ sổ cần lưu mã ghép đôi rồi chọn **Mã hóa sổ của tôi** một lần. Trước khi chuyển đổi, dữ liệu cũ đang lưu theo cơ chế cũ chỉ cấp cho chủ sổ. Thiết bị mã hóa và giải mã kiểm tra lại toàn bộ lịch sử trước khi gửi. Máy chủ kiểm tra phiên bản và đủ ngày, sau đó thay dữ liệu cũ bằng bản mã trong cùng một giao dịch. Việc này không xóa các bản sao lưu cũ của máy chủ. Chia sẻ vẫn tắt sau khi chuyển đổi.
+- Mất cả mã và mọi thiết bị đã mở khóa có thể khiến bạn không đọc được sổ. Chỉ nhớ khóa trên thiết bị riêng. Không nhập số thẻ, mật khẩu hay mã xác thực vào ghi chú.
 
 ## Trạng thái Deep Focus
 
@@ -101,6 +112,8 @@ Lịch chung hiển thị tên người đang tập trung hoặc **Cả hai**. C
 Khi cài mới, chạy [backend/daily.sql](backend/daily.sql) sau [backend/focus.sql](backend/focus.sql). Sau khi đã có phòng chat trong cơ sở dữ liệu, chạy [backend/shared-journal-cash.sql](backend/shared-journal-cash.sql) một lần trong một giao dịch duy nhất trước khi phát hành giao diện. Bản nâng cấp vô hiệu hóa API nhật ký cũ và dừng nếu có bài riêng dạng văn bản chưa được chuyển đổi. Không xóa bài cũ để bỏ qua bước kiểm tra này.
 
 Sau bước trên, chạy [backend/journal-makeup.sql](backend/journal-makeup.sql) một lần. Các bài đã có được giữ nguyên với phí 0 coin. Kiểm tra phần viết bù bằng `node tests/makeup-db.mjs` với PGlite.
+
+Chạy [backend/encrypted-cash.sql](backend/encrypted-cash.sql) một lần sau [backend/shared-journal-cash.sql](backend/shared-journal-cash.sql) cùng đợt cập nhật giao diện. Tệp này khóa API thu chi cũ và tạo kho lưu bản mã. Từng chủ sổ tự xác nhận chuyển đổi trên thiết bị.
 
 Chạy `npm test` để kiểm tra ứng dụng. Khi đã cài `@electric-sql/pglite`, dùng `node tests/shared-cash-db.mjs` để thử quyền truy cập, phiên bản bài, số dư, khoản thu chi và các tình huống gửi lại bằng dữ liệu giả lập trong bộ nhớ.
 
