@@ -123,9 +123,18 @@ Bạn có thể thu gọn bảng Focus. Để nghe chuông đúng giờ, giữ t
 - Cứ đủ **60 phút hữu ích** được **1 coin**. Phút lẻ cộng dồn qua các phiên và sang ngày tiếp theo.
 - Lịch chỉ tính phần thời gian đã qua của **Đi làm** và **Học tập**. Loại hoạt động do bạn chọn ở nút biểu tượng, kể cả khi bạn đổi tên. Lịch chung loại này tính cho cả hai. Ăn uống, giải trí, ngủ và các loại lịch khác không có thưởng.
 - Deep Focus cũng tính vào thời gian hữu ích. Các khoảng trùng nhau chỉ tính một lần. Ví dụ, làm việc từ 08:00 đến 09:00 và bật Focus từ 08:30 đến 09:30 được 1 coin và dư 30 phút.
-- Ví bắt đầu từ đầu ngày bật tính năng theo giờ Việt Nam. Sửa lịch hôm nay có thể tăng hoặc giảm số dư. Các ngày trước được chốt ở lần đồng bộ đầu tiên sau khi hết ngày.
+- Ví bắt đầu từ đầu ngày bật tính năng theo giờ Việt Nam. Sửa lịch hôm nay có thể tăng hoặc giảm số dư. Ví giữ thời gian hôm nay và hôm qua để xử lý ca qua nửa đêm. Các ngày trước đó được chốt khi đồng bộ. Phần đã chốt trước khi cập nhật được giữ nguyên.
 
 Khi cài máy chủ mới, chạy [backend/focus.sql](backend/focus.sql) sau [backend/supabase.sql](backend/supabase.sql). Nếu đã có ví coin phiên bản trước, chạy lại riêng [backend/focus.sql](backend/focus.sql) để bổ sung Pomodoro và chi tiết nguồn coin. Số dư đã chốt từ trước khi phân loại được giữ nguyên. Chạy `npm test` để kiểm tra bộ đếm. Để thử quy tắc thưởng và phân quyền trên cơ sở dữ liệu tạm, cài `@electric-sql/pglite` cục bộ rồi chạy `node tests/focus-db.mjs`.
+
+### Trạng thái và hủy từng buổi
+
+- Chạm vào một hoạt động rồi chọn **Hủy buổi này → Xác nhận hủy**. Với lịch lặp, chỉ lần đang xem bị hủy. Lịch **Cả hai** sẽ hủy cho cả hai người. Với lịch riêng, chỉ chủ lịch có quyền hủy.
+- Buổi đã hủy có dấu × và tên gạch ngang. Buổi đó được tính là giờ rảnh và ngừng nhắc. Có thể chọn **Hoàn tác** ngay sau khi hủy hoặc mở lại buổi đó và chọn **Khôi phục**. Bạn có thể hủy hoặc khôi phục đến hết ngày buổi đó kết thúc theo giờ Việt Nam.
+- Khi hết giờ, hoạt động chưa hủy tự hiện dấu ✓. Với lịch qua đêm, cả hai phần cùng hoàn thành khi buổi đó thực sự kết thúc.
+- Hủy một buổi sẽ loại bỏ toàn bộ thời gian của buổi đó khỏi phần thưởng. Ví dụ, hủy ca 13h–17h lúc 15h sẽ thu hồi 2 coin nếu không có hoạt động hữu ích nào khác trùng giờ. Thời gian Deep Focus và các buổi hợp lệ khác vẫn được tính. Phút lẻ của buổi hủy cũng bị loại. Khôi phục sẽ tính lại theo thời gian đã qua.
+
+Nếu nâng cấp từ bản đã có nhắc lịch, chạy lại [backend/focus.sql](backend/focus.sql) và chỉ chạy phần `create or replace function duo_private.due_activities` trong [backend/event-reminders.sql](backend/event-reminders.sql). Các bảng và lịch chạy hiện có được giữ nguyên.
 
 ## Sử dụng
 

@@ -16,6 +16,7 @@ export type Person = 'a' | 'b'
 export type Lane = Person | 'both'
 export const reminderMinutes = [5, 10, 15, 30, 60] as const
 export type Entry = {
+  cancelled?: string[] // Original start dates, including overnight occurrences.
   remindBefore?: (typeof reminderMinutes)[number]
   id: string
   title: string
@@ -126,6 +127,29 @@ function happens(e: Entry, d: string) {
     ? e.date === d
     : d >= e.date && (!e.until || d <= e.until) && e.days.includes(wd(d)) && !e.skip.includes(d)
 }
+export type ActivityPhase = 'upcoming' | 'active' | 'done' | 'cancelled'
+export const isCancelled = ({ e, day }: Hit) => !!e.cancelled?.includes(day)
+export function activityPhase(hit: Hit, now: ReturnType<typeof vnNow>): ActivityPhase {
+  if (isCancelled(hit)) return 'cancelled'
+  const { e, day } = hit
+  const elapsed = ((Date.parse(now.day) - Date.parse(day)) / 86400000) * 1440 + now.minutes
+  return elapsed < e.start ? 'upcoming' : elapsed < e.end ? 'active' : 'done'
+}
+export function canChangeStatus({ e, day }: Hit, today: string) {
+  return today <= (e.end > 1440 ? shift(day, 1) : day)
+}
+export function setCancelled(list: Entry[], hit: Hit, cancel: boolean, today: string): Entry[] {
+  if (!canChangeStatus(hit, today)) throw Error('Buổi này đã qua ngày kết thúc.')
+  const { day } = hit
+  const current = list.find((e) => e.id === hit.e.id)
+  if (!current || !happens(current, day)) throw Error('Lịch đã thay đổi. Hãy mở lại buổi này.')
+  const dates = new Set(current.cancelled)
+  if (cancel) dates.add(day)
+  else dates.delete(day)
+  return list.map((e) =>
+    e === current ? { ...e, cancelled: dates.size ? [...dates].sort() : undefined } : e,
+  )
+}
 // A clock time earlier than the start belongs to the next morning.
 // Midnight keeps its original representation, including a full day 00:00–00:00.
 export function clockEnd(start: number, end: number) {
@@ -160,7 +184,9 @@ export function free(s: State, dates: string[], from = 480, to = 1320, duration 
   const result: TimeSlot[] = []
   for (const day of dates) {
     let pos = from
-    for (const { start, end } of hits(s, day)) {
+    for (const hit of hits(s, day)) {
+      if (isCancelled(hit)) continue
+      const { start, end } = hit
       if (start >= to) break
       if (start - pos >= duration) result.push({ day, start: pos, end: start })
       pos = Math.max(pos, end)
@@ -192,34 +218,62 @@ export function edit(
     const diff = Date.parse(draft.date) - Date.parse(e.date)
     return [
       ...rest,
-      { ...draft, id: e.id, skip: draft.days.length ? e.skip.map((d) => dateKey(Date.parse(d) + diff)) : [] },
+      {
+        ...draft,
+        id: e.id,
+        cancelled: draft.days.length ? e.cancelled?.map((d) => dateKey(Date.parse(d) + diff)) : undefined,
+        skip: draft.days.length ? e.skip.map((d) => dateKey(Date.parse(d) + diff)) : [],
+      },
     ]
   }
   if (scope === 'one') {
     const result = [...rest, { ...e, skip: [...e.skip, day] }]
-    return draft ? [...result, { ...draft, id: newId(), days: [], until: '', skip: [] }] : result
+    return draft
+      ? [...result, { ...draft, id: newId(), days: [], until: '', skip: [], cancelled: undefined }]
+      : result
   }
   const result = weekdays.some((_, i) => shift(e.date, i) < day && e.days.includes(wd(shift(e.date, i))))
-    ? [...rest, { ...e, until: shift(day, -1), skip: e.skip.filter((d) => d < day) }]
+    ? [
+        ...rest,
+        {
+          ...e,
+          until: shift(day, -1),
+          cancelled: e.cancelled?.filter((d) => d < day),
+          skip: e.skip.filter((d) => d < day),
+        },
+      ]
     : rest
   return draft
-    ? [...result, { ...draft, id: newId(), skip: draft.days.length ? e.skip.filter((d) => d >= day) : [] }]
+    ? [
+        ...result,
+        {
+          ...draft,
+          id: newId(),
+          cancelled: draft.days.length ? e.cancelled?.filter((d) => d >= day) : undefined,
+          skip: draft.days.length ? e.skip.filter((d) => d >= day) : [],
+        },
+      ]
     : result
 }
 export function copyLast(items: Entry[], from: string) {
   const copy: Entry[] = []
   for (const day of week(from)) {
     const before = shift(day, -7)
-    for (const e of items.filter((v) => happens(v, before))) {
+    for (const e of items.filter((v) => happens(v, before) && !v.cancelled?.includes(before))) {
       if (
         happens(e, day) ||
         e.skip.includes(day) ||
         [...items, ...copy].some(
-          (v) => happens(v, day) && v.start === e.start && v.end === e.end && v.title === e.title,
+          (v) =>
+            happens(v, day) &&
+            !v.cancelled?.includes(day) &&
+            v.start === e.start &&
+            v.end === e.end &&
+            v.title === e.title,
         )
       )
         continue
-      copy.push({ ...e, id: newId(), date: day, days: [], until: '', skip: [] })
+      copy.push({ ...e, cancelled: undefined, id: newId(), date: day, days: [], until: '', skip: [] })
     }
   }
   return copy
@@ -242,6 +296,11 @@ function comparisonParts(e: Entry): Entry[] {
   ]
 }
 export function overlap(a: Entry, b: Entry): string | undefined {
+  // Use the same exception dates for the two halves of overnight activities.
+  if ((!a.days.length && a.cancelled?.includes(a.date)) || (!b.days.length && b.cancelled?.includes(b.date)))
+    return
+  if (a.cancelled?.length) a = { ...a, skip: [...a.skip, ...a.cancelled] }
+  if (b.cancelled?.length) b = { ...b, skip: [...b.skip, ...b.cancelled] }
   if (a.end <= 1440 && b.end <= 1440) return sameDayOverlap(a, b)
   let first: string | undefined
   const pieces = comparisonParts(b)
@@ -333,6 +392,11 @@ export function validBook(b: Book) {
         Array.isArray(e.days) &&
         e.days.every((x) => Number.isInteger(x) && x >= 0 && x < 7) &&
         typeof e.until === 'string' &&
+        (e.cancelled === undefined ||
+          (Array.isArray(e.cancelled) &&
+            e.cancelled.every(
+              (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(Date.parse(d)),
+            ))) &&
         Array.isArray(e.skip) &&
         e.skip.every((d) => typeof d === 'string') &&
         typeof e.date === 'string' &&

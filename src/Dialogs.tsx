@@ -2,6 +2,7 @@ import { daysOfMonth, monthTitle, type Period } from './period.ts'
 import { useState, type ReactNode } from 'react'
 import {
   CalendarHeart,
+  CircleOff,
   MoonStar,
   Check,
   ChevronDown,
@@ -20,6 +21,9 @@ import {
   X,
 } from 'lucide-react'
 import {
+  activityPhase,
+  canChangeStatus,
+  setCancelled,
   type Book,
   type Hit,
   type Lane,
@@ -52,10 +56,11 @@ import { Dialog, icons, faces, Dot, Seg, Avatar } from './ui.tsx'
 import { InstallSheet, useInstalled } from './Install.tsx'
 import { productive } from './focus.ts'
 import { ActivityField } from './ActivityField.tsx'
+import { StatusLabel, CancelSheet } from './ActivityStatus.tsx'
 import { ActivityReminder } from './ActivityReminder.tsx'
 import type { AlertAPI } from './notifications.ts'
 export type FormModel = { hit?: Hit; draft: Entry; lane: Lane; rev: number }
-type Save = (l: Lane, book: Book, msg: string) => Promise<boolean>
+type Save = (l: Lane, book: Book, msg: string, action?: 'status') => Promise<boolean>
 export type Pref = { title: string; start: number; end: number; kind: number }
 const scopeNames = { one: 'Chỉ lần này', future: 'Từ lần này trở đi', all: 'Cả chuỗi' }
 function ScopeRow({ value, change }: { value: Scope; change: (k: Scope) => void }) {
@@ -72,6 +77,7 @@ function ScopeRow({ value, change }: { value: Scope; change: (k: Scope) => void 
 }
 export function Editor({
   alerts,
+  now,
   s,
   form,
   me,
@@ -84,6 +90,7 @@ export function Editor({
 }: {
   s: State
   alerts?: AlertAPI
+  now: ReturnType<typeof vnNow>
   form: FormModel
   me: Viewer
   save: Save
@@ -97,6 +104,7 @@ export function Editor({
   const [lane, setLane] = useState(form.lane)
   const [v, update] = useState(form.draft)
   const [scope, setScope] = useState<Scope>('one')
+  const [confirmCancel, askCancel] = useState(false)
   const [remove, setRemove] = useState(false)
   const [warning, warn] = useState('')
   const [error, err] = useState('')
@@ -170,6 +178,16 @@ export function Editor({
         )
     }
   }
+  const phase = hit && activityPhase(hit, now)
+  const mayChange = !!hit && canChangeStatus(hit, now.day)
+  async function changeStatus(cancel: boolean) {
+    if (!hit || busy || !permitted) return
+    if (s[lane].rev !== form.rev) return err('Lịch đã thay đổi. Hãy mở lại buổi này.')
+    const today = vnNow().day
+    if (!canChangeStatus(hit, today)) return err('Buổi này đã qua ngày kết thúc.')
+    const entries = setCancelled(s[lane].entries, hit, cancel, today)
+    await save(lane, { ...s[lane], entries }, cancel ? 'Đã hủy buổi này' : 'Đã khôi phục buổi này', 'status')
+  }
   const Activity = icons[v.kind] ?? icons[0]
   if (!permitted && hit)
     return (
@@ -182,6 +200,7 @@ export function Editor({
           </button>
         }
       >
+        {phase && <StatusLabel phase={phase} />}
         <div className="row">
           <Avatar book={s[lane]} />
           {s[lane].name}
@@ -225,6 +244,27 @@ export function Editor({
         {error && <p className="error">{error}</p>}
       </Dialog>
     )
+  if (hit && phase && (confirmCancel || phase === 'cancelled'))
+    return (
+      <CancelSheet
+        hit={hit}
+        name={s[lane].name}
+        phase={phase}
+        busy={busy}
+        mayChange={mayChange}
+        error={error}
+        back={
+          phase === 'cancelled'
+            ? close
+            : () => {
+                askCancel(false)
+                err('')
+              }
+        }
+        remove={() => setRemove(true)}
+        change={changeStatus}
+      />
+    )
   const overnight = v.end > 1440 && Number.isFinite(v.start)
   const mayRepeat = !recurring || scope !== 'one'
   const btn = busy ? 'Đang lưu…' : warning ? 'Vẫn lưu' : hit ? 'Lưu thay đổi' : 'Lưu lịch'
@@ -264,6 +304,25 @@ export function Editor({
         <div className="warn" role="alert">
           <TriangleAlert size={20} />
           {warning}
+        </div>
+      )}
+      {hit && phase && (
+        <div className="statusRow">
+          <StatusLabel phase={phase} />
+          {mayChange && (
+            <button
+              type="button"
+              className="cancelOccurrence"
+              disabled={busy}
+              onClick={() => {
+                err('')
+                askCancel(true)
+              }}
+            >
+              <CircleOff size={16} />
+              Hủy buổi này
+            </button>
+          )}
         </div>
       )}
       {!hit ? (

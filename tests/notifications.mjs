@@ -93,6 +93,7 @@ export async function checkPush(db, a, b, c) {
   await put('both', [
     sample,
     { ...sample, id: 'skipped', skip: ['2026-12-23'] },
+    { ...sample, id: 'cancelled', cancelled: ['2026-12-23'] },
     { ...sample, id: 'off', remindBefore: undefined },
     { ...sample, id: 'invalid', start: 'oops' },
     { ...sample, id: 'past', until: '2026-12-16' },
@@ -150,8 +151,9 @@ export async function checkPush(db, a, b, c) {
   await put('both', [{ ...single, id: 'cancel' }])
   await q('select duo_private.push_tick()')
   const pendingEvent = (await q("select ticket from duo_private.push_jobs where event_id='cancel'"))[0]
-  await put('both', [])
+  await put('both', [{ ...single, id: 'cancel', cancelled: [day] }])
   assert.equal(await worker('claim', pendingEvent.ticket), null)
+  await put('both', [])
   await put('a', [])
   await q("delete from duo_private.push_jobs where kind='pet'")
   await login(a)

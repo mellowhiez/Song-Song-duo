@@ -182,6 +182,53 @@ try {
   console.log(
     'PASS permissions, account isolation, shared schedule, exclusions, recurrence, partial time, overlap, stale actions, pause/resume, completion, overnight carry and early stop',
   )
+  // Exercise a fresh ledger with real schedule payloads and a simulated server clock.
+  await exec(
+    "reset role; update duo_private.focus_wallets set since='2026-12-28',bank=0,job_bank=0,study_bank=0,focus_bank=0,spans='{}',mode='idle',started=null",
+  )
+  const viewer = async (id) => {
+    await exec("set role authenticated;set localtest.id='" + id + "'")
+    const result = await rpc()
+    await exec('reset role')
+    return result
+  }
+  const monday = '2026-12-28'
+  const work = event(0, 480, 720, { date: monday, days: [0] })
+  await assign('both', [])
+  await assign('b', [])
+  await assign('a', [work])
+  await clock('2026-12-28 10:00')
+  assert.equal((await viewer(a)).total, 120 * min)
+  await assign('a', [{ ...work, cancelled: [monday] }])
+  assert.equal((await viewer(a)).total, 0)
+  assert.equal((await viewer(a)).working, false)
+  await clock('2026-12-28 11:30')
+  assert.equal((await viewer(a)).total, 0)
+  await assign('a', [work])
+  assert.equal((await viewer(a)).total, 210 * min)
+  await assign('a', [{ ...work, cancelled: [monday] }])
+  const nightShift = event(2, 1320, 1590, { date: monday })
+  await assign('both', [nightShift])
+  await clock('2026-12-28 23:30')
+  await exec("set role authenticated;set localtest.id='" + a + "'")
+  await rpc('start', 60, (await rpc()).rev)
+  await exec('reset role')
+  await clock('2026-12-29 00:30')
+  assert.equal((await viewer(a)).total, 150 * min)
+  assert.equal((await viewer(b)).total, 150 * min)
+  await assign('both', [{ ...nightShift, cancelled: [monday] }])
+  const afterCancel = await viewer(a)
+  assert.deepEqual(
+    [afterCancel.total, afterCancel.studyTotal, afterCancel.focusTotal, afterCancel.today],
+    [60 * min, 0, 60 * min, 30 * min],
+  )
+  assert.equal((await viewer(b)).total, 0)
+  await clock('2027-01-04 10:00')
+  assert.equal((await viewer(a)).total, 180 * min)
+  assert.equal((await viewer(b)).total, 0)
+  console.log(
+    'PASS cancelled occurrence removes accrued credit, keeps overlapping focus and next week, handles midnight for both wallets',
+  )
 } finally {
   await db.close()
 }

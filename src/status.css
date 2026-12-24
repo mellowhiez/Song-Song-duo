@@ -1,0 +1,122 @@
+.statusRow,
+.statusLabel,
+.cancelOccurrence {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.statusRow {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.statusLabel {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-weight: 650;
+}
+.statusLabel.active {
+  color: var(--accent);
+}
+.statusLabel.done {
+  color: #08795c;
+}
+[data-theme='dark'] .statusLabel.done {
+  color: #7de3bc;
+}
+.statusLabel.cancelled {
+  color: var(--red);
+}
+.cancelOccurrence {
+  color: var(--red);
+  background: var(--redbg);
+  padding: 0 12px;
+  min-height: 40px;
+  border-radius: 14px;
+  font-size: 0.825rem;
+  font-weight: 630;
+  transition: transform 0.18s ease;
+}
+.cancelOccurrence:active {
+  transform: scale(0.96);
+}
+.cancelSummary {
+  display: grid;
+  gap: 5px;
+  padding: 15px;
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  border-radius: 17px;
+  overflow-wrap: anywhere;
+}
+.cancelSummary strong {
+  font-size: 1.08rem;
+}
+.cancelSummary > span:last-child {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.cancelImpact {
+  padding: 12px 14px;
+  background: var(--redbg);
+  border-radius: 14px;
+  font-size: 0.87rem;
+  line-height: 1.52;
+}
+.event.cancelled {
+  background: var(--light);
+  background-image: none;
+  box-shadow: inset 3px 0 var(--muted);
+  color: var(--muted);
+}
+.cancelled .eventTitle b,
+.ovEntry.cancelled strong,
+.ovChip.cancelled b {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+.ovRail i.cancelled {
+  background: var(--muted);
+  opacity: 0.45;
+}
+.ovChip.cancelled,
+.ovEntry.cancelled .ovIcon {
+  color: var(--muted);
+  background: var(--light);
+}
+svg.statusMark {
+  border-radius: 50%;
+  color: white;
+  background: #0a8968;
+  flex: none;
+  padding: 2px;
+}
+svg.statusMark.cancelled {
+  background: #b54e4a;
+}
+.ovChip svg.statusMark {
+  width: 13px;
+  height: 13px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  svg.statusMark {
+    animation: stampStatus 0.29s cubic-bezier(0.2, 0.9, 0.3, 1.24) both;
+  }
+  svg.statusMark.done path {
+    stroke-dasharray: 30;
+    animation: drawCheck 0.29s ease-out both;
+  }
+}
+@keyframes stampStatus {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+@keyframes drawCheck {
+  from {
+    stroke-dashoffset: 30;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}

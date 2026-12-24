@@ -3,6 +3,8 @@ import { motion, useReducedMotion } from 'motion/react'
 import { CalendarDays, ChevronRight, Repeat2, ArrowRight, Plus } from 'lucide-react'
 import {
   type State,
+  activityPhase,
+  isCancelled,
   type Segment,
   type Hit,
   fmt,
@@ -15,6 +17,7 @@ import {
   lanes,
   rangeText,
 } from './engine.ts'
+import { StatusMark, phaseLabel } from './ActivityStatus.tsx'
 import { monthGrid, monthPreview } from './period.ts'
 import { timeColumns } from './layout.ts'
 import { icons, Dot } from './ui.tsx'
@@ -24,7 +27,7 @@ type Props = {
   period: 'week' | 'month'
   mobile: boolean
   date: string
-  today: string
+  now: { day: string; minutes: number }
   direction: number
   select: (day: string) => void
   step: (delta: number) => void
@@ -42,12 +45,13 @@ function agendaTime(h: Segment) {
 }
 function DayEntries({
   items,
+  now,
   data,
   date,
   detail,
   open,
   add,
-}: Pick<Props, 'data' | 'date' | 'detail' | 'open' | 'add'> & { items: Segment[] }) {
+}: Pick<Props, 'data' | 'now' | 'date' | 'detail' | 'open' | 'add'> & { items: Segment[] }) {
   const reduce = useReducedMotion()
   return (
     <section className="ovAgenda" aria-label={'Lịch ngày ' + pretty(date)}>
@@ -79,14 +83,21 @@ function DayEntries({
         {items.map((h) => {
           const Icon = icons[h.e.kind] || CalendarDays
           const owner = data[h.lane]
+          const phase = activityPhase(h, now)
           return (
-            <button key={occurrenceKey(h)} className={'ovEntry tone-' + owner.color} onClick={() => open(h)}>
+            <button
+              key={occurrenceKey(h)}
+              className={'ovEntry tone-' + owner.color + (phase === 'cancelled' ? ' cancelled' : '')}
+              onClick={() => open(h)}
+            >
               <span className="ovIcon">
                 <Icon size={20} />
               </span>
               <span className="ovLine">
                 <span className="ovName">
+                  <StatusMark phase={phase} />
                   <strong>{h.e.title}</strong>
+                  <span className="sr-only">{phaseLabel[phase]}</span>
                   {h.e.days.length > 0 && <Repeat2 size={13} aria-label="Lặp hằng tuần" />}
                 </span>
                 <span className="ovTime">{agendaTime(h)}</span>
@@ -109,7 +120,7 @@ function WeekBars({ items, data }: { items: Segment[]; data: State }) {
       {items.map((h, index) => (
         <i
           key={occurrenceKey(h)}
-          className={'tone-' + data[h.lane].color}
+          className={'tone-' + data[h.lane].color + (isCancelled(h) ? ' cancelled' : '')}
           style={{
             ...layout[index],
             top: (100 * h.start) / 1440 + '%',
@@ -125,7 +136,7 @@ export function Overview({
   date,
   period,
   mobile,
-  today,
+  now,
   direction,
   select,
   step,
@@ -134,6 +145,7 @@ export function Overview({
   add,
 }: Props) {
   const reduce = useReducedMotion()
+  const today = now.day
   const weekly = period === 'week'
   const stamp = weekly ? week(date)[0] : date.slice(0, 7)
   const cells = useMemo(() => {
@@ -251,8 +263,12 @@ export function Overview({
                 ) : (
                   <span className="ovChips" aria-hidden="true">
                     {shown.map((h) => (
-                      <span className={'ovChip tone-' + data[h.lane].color} key={occurrenceKey(h)}>
+                      <span
+                        className={'ovChip tone-' + data[h.lane].color + (isCancelled(h) ? ' cancelled' : '')}
+                        key={occurrenceKey(h)}
+                      >
                         <span>{compactTime(h)}</span>
+                        <StatusMark phase={activityPhase(h, now)} />
                         <b>{h.e.title}</b>
                       </span>
                     ))}
@@ -283,7 +299,15 @@ export function Overview({
           </div>
         )}
       </div>
-      <DayEntries items={selected.items} data={data} date={date} detail={detail} open={open} add={add} />
+      <DayEntries
+        now={now}
+        items={selected.items}
+        data={data}
+        date={date}
+        detail={detail}
+        open={open}
+        add={add}
+      />
     </div>
   )
 }

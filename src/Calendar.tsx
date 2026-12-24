@@ -3,6 +3,8 @@ import { motion, useReducedMotion } from 'motion/react'
 import { Heart, Plus, Repeat2 } from 'lucide-react'
 import {
   type Hit,
+  activityPhase,
+  isCancelled,
   type TimeSlot,
   type State,
   type Lane,
@@ -18,6 +20,7 @@ import {
   free,
   pretty,
 } from './engine.ts'
+import { StatusMark, phaseLabel } from './ActivityStatus.tsx'
 import { timeColumns } from './layout.ts'
 import { icons, type Css } from './ui.tsx'
 type Props = {
@@ -137,7 +140,7 @@ export function Calendar({
       origin,
     }
     pointer.current = p
-    if (touch && (!item || can(lane)))
+    if (touch && (!item || (can(lane) && !isCancelled(item))))
       timer.current = window.setTimeout(() => {
         if (pointer.current === p) {
           p.active = true
@@ -153,7 +156,7 @@ export function Calendar({
     if (!p.active && Math.hypot(dx, dy) < 6) return
     window.clearTimeout(timer.current)
     if (p.touch && !p.active) return
-    if (p.item && !can(p.lane)) return
+    if (p.item && (!can(p.lane) || isCancelled(p.item))) return
     p.active = true
     const minuteAt = minute(e.clientY)
     const rect = board.current.getBoundingClientRect()
@@ -297,6 +300,7 @@ export function Calendar({
                 )}
                 {all.map((h, index) => {
                   const { e, lane } = h
+                  const phase = activityPhase(h, now)
                   const Icon = icons[e.kind] || Heart
                   const px = ((h.end - h.start) / 60) * hour
                   const overnight = e.end > 1440
@@ -320,14 +324,17 @@ export function Calendar({
                           data[lane].color +
                           (shared ? ' shared' : '') +
                           (long ? ' tall' : '') +
-                          (px < 52 ? ' tiny' : '')
+                          (px < 52 ? ' tiny' : '') +
+                          (phase === 'cancelled' ? ' cancelled' : '')
                         }
                         style={
                           long
                             ? { backgroundPosition: '0 ' + -(2 + ((h.start % 60) * hour) / 60) + 'px' }
                             : undefined
                         }
-                        title={data[lane].name + ' · ' + e.title + ' · ' + rangeText(e)}
+                        title={
+                          data[lane].name + ' · ' + e.title + ' · ' + rangeText(e) + ' · ' + phaseLabel[phase]
+                        }
                         onPointerDown={(ev) => begin(ev, day, h, 'move')}
                         onClick={(ev) => {
                           if (ev.detail === 0) open(h)
@@ -341,7 +348,9 @@ export function Calendar({
                           ', ' +
                           fmt(e.start) +
                           ' đến ' +
-                          endText(e.end)
+                          endText(e.end) +
+                          ', ' +
+                          phaseLabel[phase]
                         }
                       >
                         <div className="eventInfo">
@@ -354,7 +363,8 @@ export function Calendar({
                           )}
                           <div className="eventTitle">
                             <b>
-                              {!long && (
+                              <StatusMark phase={phase} />
+                              {!long && phase !== 'done' && phase !== 'cancelled' && (
                                 <Icon
                                   className="inlineActivity"
                                   size={14}
@@ -393,7 +403,7 @@ export function Calendar({
                             )
                           )}
                         </div>
-                        {(!overnight || h.morning) && can(lane) && px > 26 && (
+                        {phase !== 'cancelled' && (!overnight || h.morning) && can(lane) && px > 26 && (
                           <span className="handle" onPointerDown={(ev) => begin(ev, day, h, 'resize')} />
                         )}
                       </button>

@@ -46,6 +46,7 @@ import {
   rangeText,
   vnNow,
   hits,
+  isCancelled,
 } from './engine.ts'
 import { Brand, Dialog, DialogPresence, Dot, Seg } from './ui.tsx'
 import { Editor, Settings, Finder, type FormModel, type Pref } from './Dialogs.tsx'
@@ -75,6 +76,7 @@ import { useDaily } from './useDaily.ts'
 import { Cash } from './Cash.tsx'
 import './cash.css'
 import './journal.css'
+import './status.css'
 const periodKey = 'ss:calendar-period:' + location.pathname
 type View =
   | 'focus'
@@ -405,7 +407,7 @@ function App() {
       alertUser('')
     }
   }
-  async function save(l: Lane, book: Book, msg: string, undo = false) {
+  async function save(l: Lane, book: Book, msg: string, action: 'save' | 'undo' | 'status' = 'save') {
     if (!can(l) || saving || !provider) return false
     const before = s[l]
     if (before.rev !== book.rev) {
@@ -424,7 +426,7 @@ function App() {
     try {
       const saved = await provider.save(l, book)
       set((prev) => (prev && prev[l].rev <= saved.rev ? { ...prev, [l]: saved } : prev))
-      if (!undo && modal === 'add' && form && book.entries.length && msg !== 'Đã xóa lịch') {
+      if (action === 'save' && modal === 'add' && form && book.entries.length && msg !== 'Đã xóa lịch') {
         const latest = book.entries.at(-1)!
         const firstDate = latest.days.length
           ? (Array.from({ length: 7 }, (_, i) => shift(latest.date, i)).find((d) =>
@@ -442,7 +444,7 @@ function App() {
       open(null)
       edit(undefined)
       alertUser('')
-      notify({ msg, undo: undo ? undefined : { lane: l, book: { ...before, rev: saved.rev } } })
+      notify({ msg, undo: action === 'undo' ? undefined : { lane: l, book: { ...before, rev: saved.rev } } })
       return true
     } catch (e) {
       alertUser(
@@ -455,7 +457,7 @@ function App() {
       pending(false)
     }
   }
-  const agenda = hits(s, clock.day).filter((h) => h.end > clock.minutes)
+  const agenda = hits(s, clock.day).filter((h) => !isCancelled(h) && h.end > clock.minutes)
   const inProgress = agenda.filter((h) => h.start <= clock.minutes)
   const focusing = daily.active.length === 2 ? 'Cả hai' : daily.active.length ? s[daily.active[0]].name : ''
   const statusRow = focusing ? (
@@ -734,7 +736,7 @@ function App() {
             date={date}
             period={monthly ? 'month' : 'week'}
             mobile={mobile}
-            today={clock.day}
+            now={clock}
             select={focusDay}
             step={step}
             open={inspect}
@@ -789,6 +791,7 @@ function App() {
             key={rerender}
             s={s}
             form={form}
+            now={clock}
             alerts={pair?.alerts}
             me={me}
             busy={saving}
@@ -945,7 +948,7 @@ function App() {
             <Check size={17} />
             {note.msg}
             {undo && (
-              <button onClick={() => save(undo.lane, undo.book, 'Đã hoàn tác', true)}>
+              <button onClick={() => save(undo.lane, undo.book, 'Đã hoàn tác', 'undo')}>
                 <Undo2 size={15} />
                 Hoàn tác
               </button>

@@ -38,10 +38,11 @@ returns tstzmultirange language sql stable security invoker set search_path='' a
     select e, (d::timestamp at time zone 'Asia/Ho_Chi_Minh') as base
     from tasks cross join generate_series(-1,p_today-p_day) as n
     cross join lateral (select p_day+n as d) as days
-    where (e->'days'='[]'::jsonb and e->>'date'=d::text)
+    where not (coalesce(e->'cancelled','[]'::jsonb) ? d::text)
+      and ((e->'days'='[]'::jsonb and e->>'date'=d::text)
        or (e->>'date'<=d::text and (coalesce(e->>'until','')='' or e->>'until'>=d::text)
           and (e->'days') @> jsonb_build_array(extract(isodow from d)::integer-1)
-          and not (coalesce(e->'skip','[]'::jsonb) ? d::text))
+          and not (coalesce(e->'skip','[]'::jsonb) ? d::text)))
   )
   select coalesce(range_agg(tstzrange(base+(e->>'start')::integer*interval '1 minute',
                                       base+(e->>'end')::integer*interval '1 minute','[)')), '{}')
@@ -84,6 +85,8 @@ declare
   productive tstzmultirange;
   today_window tstzmultirange;
   prior_window tstzmultirange;
+  unbanked tstzmultirange;
+  cutoff timestamptz;
   stale boolean := false;
   changed boolean := false;
   focus_ms bigint;
@@ -152,16 +155,18 @@ begin
   work:=job+study;
   extra_focus:=focused-work;
   productive:=work+focused;
-  -- Freeze prior days once, retain only today's actual focus slices. A session
-  -- still running over midnight keeps its original start time until it stops.
-  if w.since<today then
-    prior_window:=tstzmultirange(tstzrange(first_day,midnight,'[)'));
+  -- The longest appointment lasts 24h. Keep yesterday's source ranges live
+  -- so cancelling after midnight can also remove the pre-midnight portion.
+  -- Never move the boundary back into an already settled day.
+  cutoff:=greatest(first_day, (today-1)::timestamp at time zone 'Asia/Ho_Chi_Minh');
+  if first_day<cutoff then
+    prior_window:=tstzmultirange(tstzrange(first_day,cutoff,'[)'));
     w.bank:=w.bank+duo_private.span_ms(productive*prior_window);
     w.job_bank:=w.job_bank+duo_private.span_ms(job*prior_window);
     w.study_bank:=w.study_bank+duo_private.span_ms(study*prior_window);
     w.focus_bank:=w.focus_bank+duo_private.span_ms(extra_focus*prior_window);
-    w.since:=today;
-    w.spans:=w.spans*tstzmultirange(tstzrange(midnight,null,'[)'));
+    w.since:=today-1;
+    w.spans:=w.spans*tstzmultirange(tstzrange(cutoff,null,'[)'));
     changed:=true;
   end if;
   if changed then
@@ -171,6 +176,7 @@ begin
       pomodoro=w.pomodoro,break_until=w.break_until where slot=who;
   end if;
   today_window:=tstzmultirange(tstzrange(midnight,stamp,'[)'));
+  unbanked:=tstzmultirange(tstzrange(cutoff,stamp,'[)'));
   focus_ms:=duo_private.span_ms(focused*today_window);
   today_ms:=duo_private.span_ms(productive*today_window);
   -- The browser may animate locally until the next change in earning rate.
@@ -179,10 +185,10 @@ begin
   return jsonb_build_object('rev',w.rev,'stale',stale,'mode',w.mode,'minutes',w.minutes,
     'pomodoro',w.pomodoro,'breakUntil',(extract(epoch from w.break_until)*1000)::bigint,
     'left',remaining,'server', (extract(epoch from stamp)*1000)::bigint,
-    'today',today_ms,'focus',focus_ms,'total',w.bank+today_ms,
-    'jobTotal', w.job_bank+duo_private.span_ms(job*today_window),
-    'studyTotal',w.study_bank+duo_private.span_ms(study*today_window),
-    'focusTotal',w.focus_bank+duo_private.span_ms(extra_focus*today_window),
+    'today',today_ms,'focus',focus_ms,'total',w.bank+duo_private.span_ms(productive*unbanked),
+    'jobTotal', w.job_bank+duo_private.span_ms(job*unbanked),
+    'studyTotal',w.study_bank+duo_private.span_ms(study*unbanked),
+    'focusTotal',w.focus_bank+duo_private.span_ms(extra_focus*unbanked),
     'onJob',job @> stamp,
     'working',work @> stamp,'next',(extract(epoch from least(until_change,midnight+interval '1 day'))*1000)::bigint);
 end;

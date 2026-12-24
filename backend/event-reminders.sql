@@ -14,7 +14,7 @@ create unique index push_activity_once on duo_private.push_jobs
 
 -- Look at starts today AND tomorrow, including a reminder before midnight.
 -- Dates are compared to server-generated ISO days. No untrusted date casts.
-create function duo_private.due_activities(p_now timestamptz)
+create or replace function duo_private.due_activities(p_now timestamptz)
 returns table (lane text, entry_id text, day date, minute integer, lead_min integer, starts_at timestamptz)
 language sql stable security invoker set search_path='' as $$
   with days as (
@@ -33,6 +33,7 @@ language sql stable security invoker set search_path='' as $$
       ((d + make_interval(mins=>m)) at time zone 'Asia/Ho_Chi_Minh') as starts
     from items cross join days
     where m between 0 and 1439 and lead_min is not null
+      and not (coalesce(e->'cancelled','[]'::jsonb) ? to_char(d,'YYYY-MM-DD'))
       and ((e->'days'='[]'::jsonb and e->>'date'=to_char(d,'YYYY-MM-DD'))
         or (jsonb_typeof(e->'days')='array'
           and e->>'date'<=to_char(d,'YYYY-MM-DD')
